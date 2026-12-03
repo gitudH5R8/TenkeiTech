@@ -25,33 +25,57 @@ public final class MachineModeProbe {
     }
 
     private static final int MAX_MODE_PROBES = 64;
+    private static final ThreadLocal<Boolean> PROBING = new ThreadLocal<>();
 
     private MachineModeProbe() {}
 
     public static Result select(MTEMultiBlockBase controller, String target) {
-        return probe(controller, target, true);
+        return guardedProbe(controller, target, true, false);
     }
 
     /** Inspects every advertised mode and always restores the controller's original state. */
     public static Result inspect(MTEMultiBlockBase controller, String target) {
-        return probe(controller, target, false);
+        return guardedProbe(controller, target, false, false);
     }
 
-    private static Result probe(MTEMultiBlockBase controller, String target, boolean keepUniqueMatch) {
+    /** Full takeover requires a unique assembler mode even when the current map already matches. */
+    public static Result inspectUnique(MTEMultiBlockBase controller, String target) {
+        return guardedProbe(controller, target, false, true);
+    }
+
+    public static boolean isProbing() {
+        return Boolean.TRUE.equals(PROBING.get());
+    }
+
+    private static Result guardedProbe(MTEMultiBlockBase controller, String target, boolean select, boolean unique) {
+        Boolean previous = PROBING.get();
+        PROBING.set(true);
+        try {
+            return probe(controller, target, select, unique);
+        } finally {
+            if (previous == null) PROBING.remove();
+            else PROBING.set(previous);
+        }
+    }
+
+    private static Result probe(MTEMultiBlockBase controller, String target, boolean keepUniqueMatch, boolean unique) {
         int original = 0;
         SingleRecipeCheck cache = null;
         boolean captured = false;
         boolean keepSelected = false;
         Result result = Result.ERROR;
         try {
-            if (matches(controller, target)) return Result.ALREADY_MATCHED;
-            if (!controller.supportsMachineModeSwitch()) return Result.UNSUPPORTED;
+            boolean initiallyMatched = matches(controller, target);
+            if (initiallyMatched && !unique) return Result.ALREADY_MATCHED;
+            if (!controller.supportsMachineModeSwitch())
+                return initiallyMatched ? Result.ALREADY_MATCHED : Result.UNSUPPORTED;
             original = controller.getMachineMode();
             cache = controller.getSingleRecipeCheck();
             captured = true;
             Set<Integer> visited = new LinkedHashSet<>();
             Set<Integer> matches = new LinkedHashSet<>();
             visited.add(original);
+            if (initiallyMatched) matches.add(original);
             boolean complete = false;
             for (int attempt = 0; attempt < MAX_MODE_PROBES; attempt++) {
                 int before = controller.getMachineMode();

@@ -53,12 +53,16 @@ public abstract class PatternModeControllerMixin implements PatternModeControlle
 
     @Inject(method = "checkRecipe()Z", at = @At("HEAD"), cancellable = true)
     private void tenkeitech$beforeRecipe(CallbackInfoReturnable<Boolean> callback) {
+        com.tenkeitech.takeover.TakeoverExecution.Scope takeover = com.tenkeitech.takeover.TakeoverExecution.scope();
+        if (takeover != null && takeover.controller == (Object) this && takeover.full != null) return;
         if (tenkeitech$batch != null && !tenkeitech$batch.beforeRecipeCheck()) callback.setReturnValue(false);
     }
 
     @Inject(method = "checkRecipe()Z", at = @At("RETURN"))
     private void tenkeitech$afterRecipe(CallbackInfoReturnable<Boolean> callback) {
         if (!callback.getReturnValueZ()) return;
+        com.tenkeitech.takeover.TakeoverExecution.Scope takeover = com.tenkeitech.takeover.TakeoverExecution.scope();
+        if (takeover != null && takeover.succeeded != null) return;
         MTEMultiBlockBase controller = (MTEMultiBlockBase) (Object) this;
         List<MTESuperCraftingInputME> notified = new ArrayList<>();
         for (IDualInputHatch hatch : controller.mDualInputHatches) {
@@ -75,7 +79,8 @@ public abstract class PatternModeControllerMixin implements PatternModeControlle
 
     @Inject(method = "onPostTick", at = @At("TAIL"))
     private void tenkeitech$tick(IGregTechTileEntity tile, long timer, CallbackInfo callback) {
-        if (tile.isServerSide() && tenkeitech$batch != null) tenkeitech$batch.tickController();
+        if (!tile.isServerSide() || tenkeitech$batch == null) return;
+        tenkeitech$batch.tickController();
     }
 
     @Inject(method = "saveNBTData", at = @At("TAIL"))

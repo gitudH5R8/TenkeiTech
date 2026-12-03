@@ -30,6 +30,8 @@ public final class ModMetaTileEntities {
     public static ItemStack wiremillTemplateInput;
     public static ItemStack benderTemplateInput;
     public static ItemStack condensateAssemblyDebug;
+    public static ItemStack gtFullTakeoverHub;
+    public static ItemStack gtPartialTakeoverHub;
 
     private ModMetaTileEntities() {}
 
@@ -45,6 +47,8 @@ public final class ModMetaTileEntities {
         assertMetaTileIdAvailable(Config.wiremillTemplateInputMetaTileId, "Wiremill Template ME Input Bus");
         assertMetaTileIdAvailable(Config.benderTemplateInputMetaTileId, "Bender Template ME Input Bus");
         assertMetaTileIdAvailable(Config.condensateAssemblyDebugMetaTileId, "Condensate Assembly Debug");
+        assertMetaTileIdAvailable(Config.gtFullTakeoverHubMetaTileId, "ME GT Full Takeover Hub");
+        assertMetaTileIdAvailable(Config.gtPartialTakeoverHubMetaTileId, "ME GT Partial Takeover Hub");
 
         superPatternBuffer = new MTESuperCraftingInputME(
             Config.superPatternBufferMetaTileId,
@@ -79,6 +83,14 @@ public final class ModMetaTileEntities {
             Config.benderTemplateInputMetaTileId,
             "hatch.tenkeitech.bender_template_input",
             "Bender Template ME Input Bus").getStackForm(1L);
+        gtFullTakeoverHub = new com.tenkeitech.machine.MTEGTFullTakeoverHub(
+            Config.gtFullTakeoverHubMetaTileId,
+            "hatch.tenkeitech.gt_full_takeover_hub",
+            "ME GT Full Takeover Hub").getStackForm(1L);
+        gtPartialTakeoverHub = new com.tenkeitech.machine.MTEGTPartialTakeoverHub(
+            Config.gtPartialTakeoverHubMetaTileId,
+            "hatch.tenkeitech.gt_partial_takeover_hub",
+            "ME GT Partial Takeover Hub").getStackForm(1L);
         condensateAssemblyDebug = new MTECondensateAssemblyDebug(
             Config.condensateAssemblyDebugMetaTileId,
             "multimachine.tenkeitech.condensate_assembly_debug",
@@ -90,7 +102,8 @@ public final class ModMetaTileEntities {
             Config.wirelessNetworkCoreMetaTileId, Config.wirelessNetworkBookmarkMetaTileId,
             Config.autoTemplateInputMetaTileId, Config.autoTemplateInputProxyMetaTileId,
             Config.wiremillTemplateInputMetaTileId, Config.benderTemplateInputMetaTileId,
-            Config.condensateAssemblyDebugMetaTileId };
+            Config.condensateAssemblyDebugMetaTileId, Config.gtFullTakeoverHubMetaTileId,
+            Config.gtPartialTakeoverHubMetaTileId };
         for (int first = 0; first < ids.length; first++) {
             for (int second = first + 1; second < ids.length; second++) {
                 if (ids[first] == ids[second]) {

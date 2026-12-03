@@ -27,6 +27,29 @@ public final class MachineRecipes {
         IBlocks ae = AEApi.instance()
             .definitions()
             .blocks();
+        // WIP: Keep takeover hub recipes disabled until the feature is complete.
+        // GTValues.RA.stdBuilder()
+        // .itemInputs(
+        // ModMetaTileEntities.superPatternBuffer.copy(),
+        // ItemList.Sensor_EV.get(1),
+        // ItemList.Emitter_EV.get(1),
+        // new Object[] { OrePrefixes.circuit.get(Materials.IV), 2 },
+        // GTUtility.getIntegratedCircuit(14))
+        // .itemOutputs(ModMetaTileEntities.gtFullTakeoverHub.copy())
+        // .duration(5 * SECONDS)
+        // .eut(480)
+        // .addTo(RecipeMaps.assemblerRecipes);
+        // GTValues.RA.stdBuilder()
+        // .itemInputs(
+        // ModMetaTileEntities.superPatternBuffer.copy(),
+        // ItemList.Sensor_EV.get(1),
+        // ItemList.Emitter_EV.get(1),
+        // new Object[] { OrePrefixes.circuit.get(Materials.IV), 2 },
+        // GTUtility.getIntegratedCircuit(15))
+        // .itemOutputs(ModMetaTileEntities.gtPartialTakeoverHub.copy())
+        // .duration(5 * SECONDS)
+        // .eut(480)
+        // .addTo(RecipeMaps.assemblerRecipes);
         GTValues.RA.stdBuilder()
             .itemInputs(
                 ItemList.Hatch_Input_Bus_EV.get(1),

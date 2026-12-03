@@ -34,9 +34,12 @@ public final class TenkeiTechLateMixins implements ILateMixinLoader {
             loadedMods,
             "structurecompat",
             "structurecompat.BetterMachineProjectorMEInventoryReturnMixin");
+        addIfLoaded(mixins, loadedMods, "sciencenotleisure", "gt5u.GTTakeoverGTNLProcessingMixin");
         addIfLoaded(mixins, loadedMods, "sciencenotleisure", "gtnl.ProcessingLogicRecipeCacheMixin");
         if (loadedMods.contains("sciencenotleisure") && QuantumCompat.supportsGTNL())
             Collections.addAll(mixins, "gtnl.QuantumComputerMixin", "gtnl.QuantumCraftingCPUMixin");
+        if (loadedMods.contains("neoecoae") && QuantumCompat.supportsECOCraftConfirm())
+            mixins.add("eco.ECOCraftConfirmTrackerMixin");
         if (loadedMods.contains("neoecoae") && QuantumCompat.supportsECO()) Collections.addAll(
             mixins,
             "eco.ECONativeCpuMixin",

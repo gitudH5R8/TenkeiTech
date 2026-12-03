@@ -78,6 +78,7 @@ public class TenkeiTech {
     @Mod.EventHandler
     public void serverStopping(FMLServerStoppingEvent event) {
         com.tenkeitech.maintainer.MaintainerNetwork.clear();
+        com.tenkeitech.takeover.TakeoverNetwork.clear();
         com.tenkeitech.questskip.QuestSkipNetwork.clear();
         com.tenkeitech.universalwand.UniversalWandRightClick.clearAll();
         UniversalWandMiningHandler.finishAllChains();

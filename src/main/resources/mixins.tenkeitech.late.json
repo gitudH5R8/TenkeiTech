@@ -30,6 +30,8 @@
     "gt5u.LongFluidProcessingLogicMixin",
     "gt5u.ParallelHelperConsumptionMixin",
     "gt5u.PatternModeControllerMixin",
+    "gt5u.GTTakeoverControllerMixin",
+    "gt5u.GTTakeoverProcessingMixin",
     "ae2.CraftingCPUClusterMixin",
     "ae2.CraftingTaskProgressAccessor",
     "ae2.GridNodeWirelessChannelMixin",
@@ -40,6 +42,7 @@
     "wildcardpattern.WildcardPatternItemMixin"
   ],
   "client": [
+    "client.GTTakeoverOverlayMixin",
     "ae2.InterfaceUpgradeTooltipMixin",
     "ae2.AutoExtractionGuiMixin",
     "gt5u.BlockOverlayRendererInvoker",

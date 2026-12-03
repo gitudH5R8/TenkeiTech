@@ -36,6 +36,9 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void init(FMLInitializationEvent event) {
         super.init(event);
+        cpw.mods.fml.common.FMLCommonHandler.instance()
+            .bus()
+            .register(new com.tenkeitech.client.TakeoverNoticeClient());
         if (com.tenkeitech.questskip.QuestSkipNetwork.compatible())
             com.tenkeitech.integration.betterquesting.QuestSkipClient.init();
         cpw.mods.fml.common.FMLCommonHandler.instance()
@@ -103,8 +106,32 @@ public class ClientProxy extends CommonProxy {
     }
 
     @Override
+    public void markTakeoverRequest() {
+        com.tenkeitech.client.TakeoverNoticeClient.markRequest();
+    }
+
+    @Override
+    public void enqueueTakeoverNotice(com.tenkeitech.takeover.TakeoverNetwork.Notice notice,
+        net.minecraft.network.INetHandler connection) {
+        com.tenkeitech.client.TakeoverNoticeClient.enqueue(notice, connection);
+    }
+
+    @Override
+    public Object createTakeoverPlanGui(int id, net.minecraft.entity.player.EntityPlayer player,
+        net.minecraft.world.World world, int x, int y, int z) {
+        return com.tenkeitech.gui.GuiTakeoverCraftConfirm.create(id, player, world, x, y, z);
+    }
+
+    @Override
     public void loadComplete(FMLLoadCompleteEvent event) {
         super.loadComplete(event);
+        if (Loader.isModLoaded("NotEnoughItems")) {
+            codechicken.nei.api.API.hideItem(
+                new net.minecraft.item.ItemStack(
+                    ModItems.GT_TAKEOVER_PATTERN,
+                    1,
+                    net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE));
+        }
         if (Loader.isModLoaded("NotEnoughItems")) AutoTemplateNEIIntegration.init();
         if (Loader.isModLoaded("NotEnoughItems")) com.tenkeitech.maintainer.MaintainerNEI.init();
     }

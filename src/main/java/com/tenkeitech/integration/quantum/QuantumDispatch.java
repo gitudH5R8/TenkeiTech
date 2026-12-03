@@ -7,6 +7,7 @@ package com.tenkeitech.integration.quantum;
 import net.minecraft.inventory.InventoryCrafting;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.tenkeitech.machine.AbstractGTTakeoverHub;
 import com.tenkeitech.machine.MTESuperCraftingInputME;
 
 import appeng.api.networking.crafting.ICraftingMedium;
@@ -35,6 +36,8 @@ public final class QuantumDispatch {
     public static boolean push(ICraftingMedium medium, ICraftingPatternDetails pattern, InventoryCrafting table,
         Operation<Boolean> original) {
         CraftingCPUCluster cpu = CPU.get();
+        if (medium instanceof AbstractGTTakeoverHub hub
+            && (cpu == null || !hub.acceptsCpu(pattern, cpu.getLastCraftingLink()))) return false;
         if (cpu instanceof QuantumCpu && medium instanceof MTESuperCraftingInputME buffer
             && !pattern.isCraftable()
             && table instanceof MEInventoryCrafting nativeTable) {

@@ -38,6 +38,7 @@ public final class ModItems {
         ItemPatternBufferTransferTool.Mode.CUT);
     /** Internal AE pattern identity used by virtual auto-template processing patterns. */
     public static final ItemAutoTemplatePattern AUTO_TEMPLATE_PATTERN = new ItemAutoTemplatePattern();
+    public static final com.tenkeitech.item.ItemGTTakeoverPattern GT_TAKEOVER_PATTERN = new com.tenkeitech.item.ItemGTTakeoverPattern();
     /** Internal encoded-pattern instruction for one automatic item catalyst. */
     public static final ItemPatternCatalystMarker PATTERN_CATALYST_MARKER = new ItemPatternCatalystMarker();
     private static final RecipeBindAutoTemplateInput AUTO_TEMPLATE_BINDING_RECIPE = new RecipeBindAutoTemplateInput();
@@ -63,6 +64,7 @@ public final class ModItems {
         GameRegistry.registerItem(PATTERN_BUFFER_COPY_TOOL, "pattern_buffer_copy_tool");
         GameRegistry.registerItem(PATTERN_BUFFER_CUT_TOOL, "pattern_buffer_cut_tool");
         GameRegistry.registerItem(AUTO_TEMPLATE_PATTERN, "auto_template_pattern");
+        GameRegistry.registerItem(GT_TAKEOVER_PATTERN, "gt_takeover_pattern");
         GameRegistry.registerItem(PATTERN_CATALYST_MARKER, "pattern_catalyst_marker");
     }
 

@@ -24,12 +24,14 @@ public abstract class ECOCraftingCPUMixin {
     @Shadow
     public abstract ICraftingCPU nativeCPU();
 
-    @WrapMethod(method = "tickCraftingLogic")
-    private void tenkeitech$bindDispatch(IEnergyGrid energy, @Coerce Object crafting, Operation<Void> original) {
+    @WrapMethod(
+        method = "tickCraftingLogic(Lappeng/api/networking/energy/IEnergyGrid;Lcn/dancingsnow/neoecoae/platform/ae2/crafting/ICraftingService;Lcn/dancingsnow/neoecoae/platform/ae2/grid/GridView;)V")
+    private void tenkeitech$bindDispatch(IEnergyGrid energy, @Coerce Object crafting, @Coerce Object grid,
+        Operation<Void> original) {
         ICraftingCPU identity = nativeCPU();
         CraftingCPUCluster previous = QuantumDispatch.enter(identity instanceof CraftingCPUCluster cpu ? cpu : null);
         try {
-            original.call(energy, crafting);
+            original.call(energy, crafting, grid);
         } finally {
             QuantumDispatch.enter(previous);
         }

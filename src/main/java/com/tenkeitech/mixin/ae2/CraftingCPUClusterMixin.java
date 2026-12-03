@@ -343,9 +343,14 @@ public abstract class CraftingCPUClusterMixin implements QuantumCpuSource {
         InventoryCrafting craftingTable, Operation<Boolean> original, IEnergyGrid energyGrid,
         CraftingGridCache craftingGridCache) {
         tenkeitech$clearBatch();
+        if (medium instanceof com.tenkeitech.machine.AbstractGTTakeoverHub hub) {
+            CraftingCPUCluster cpu = (CraftingCPUCluster) (Object) this;
+            if (!hub.acceptsCpu(details, cpu.getLastCraftingLink())) return false;
+        }
         MTESuperCraftingInputME superPatternBuffer = medium instanceof MTESuperCraftingInputME superBuffer ? superBuffer
             : null;
-        if ((superPatternBuffer == null && !(medium instanceof MTEHatchAutoTemplateInputME)) || details.isCraftable()
+        if ((superPatternBuffer == null && !(medium instanceof MTEHatchAutoTemplateInputME)
+            && !(medium instanceof com.tenkeitech.machine.AbstractGTTakeoverHub)) || details.isCraftable()
             || !(craftingTable instanceof MEInventoryCrafting meCraftingTable)) {
             return original.call(medium, details, craftingTable);
         }
@@ -378,6 +383,15 @@ public abstract class CraftingCPUClusterMixin implements QuantumCpuSource {
             originalInputs,
             aggregateInputs,
             details.getCondensedAEOutputs());
+        if (medium instanceof com.tenkeitech.machine.AbstractGTTakeoverHub) {
+            factor = Math.min(factor, Integer.MAX_VALUE);
+            for (IAEStack<?> input : originalInputs) if (input != null && input.getStackSize() > 0)
+                factor = Math.min(factor, Integer.MAX_VALUE / input.getStackSize());
+            for (BatchInput input : aggregateInputs)
+                factor = Math.min(factor, Integer.MAX_VALUE / input.amountPerCraft);
+            for (IAEStack<?> output : details.getCondensedAEOutputs()) if (output != null && output.getStackSize() > 0)
+                factor = Math.min(factor, Integer.MAX_VALUE / output.getStackSize());
+        }
         factor = tenkeitech$capForAvailableInputs(factor, aggregateInputs);
         double powerPerCraft = tenkeitech$calculatePatternPower(originalInputs);
         factor = tenkeitech$capForAvailablePower(factor, powerPerCraft, energyGrid);

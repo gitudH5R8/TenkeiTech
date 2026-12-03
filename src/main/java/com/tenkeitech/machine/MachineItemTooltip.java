@@ -32,7 +32,9 @@ public final class MachineItemTooltip {
         AUTO_TEMPLATE_INPUT_PROXY("gt.blockmachines.hatch.tenkeitech.auto_template_input_proxy.name"),
         WIREMILL_TEMPLATE_INPUT("gt.blockmachines.hatch.tenkeitech.wiremill_template_input.name"),
         BENDER_TEMPLATE_INPUT("gt.blockmachines.hatch.tenkeitech.bender_template_input.name"),
-        CONDENSATE_ASSEMBLY_DEBUG("gt.blockmachines.multimachine.tenkeitech.condensate_assembly_debug.name");
+        CONDENSATE_ASSEMBLY_DEBUG("gt.blockmachines.multimachine.tenkeitech.condensate_assembly_debug.name"),
+        GT_FULL_TAKEOVER_HUB("gt.blockmachines.hatch.tenkeitech.gt_full_takeover_hub.name"),
+        GT_PARTIAL_TAKEOVER_HUB("gt.blockmachines.hatch.tenkeitech.gt_partial_takeover_hub.name");
 
         private final String translationKey;
 
@@ -74,6 +76,8 @@ public final class MachineItemTooltip {
         if (matches(stack, ModMetaTileEntities.wiremillTemplateInput)) return MachineType.WIREMILL_TEMPLATE_INPUT;
         if (matches(stack, ModMetaTileEntities.benderTemplateInput)) return MachineType.BENDER_TEMPLATE_INPUT;
         if (matches(stack, ModMetaTileEntities.condensateAssemblyDebug)) return MachineType.CONDENSATE_ASSEMBLY_DEBUG;
+        if (matches(stack, ModMetaTileEntities.gtFullTakeoverHub)) return MachineType.GT_FULL_TAKEOVER_HUB;
+        if (matches(stack, ModMetaTileEntities.gtPartialTakeoverHub)) return MachineType.GT_PARTIAL_TAKEOVER_HUB;
         return null;
     }
 

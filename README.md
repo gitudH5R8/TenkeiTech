@@ -27,6 +27,8 @@ TenkeiTech 是面向 **GregTech: New Horizons** 的附属模组。它添加大�
 | --- | --- |
 | ME 超级样板总成 | 集中存放处理样板，为多方块提供物品与流体输入 |
 | ME 超级样板总成镜像 | 让另一台机器使用已绑定总成的输入 |
+| ME GT完全接管中枢 | 专用组装机输入，自动展开缺失的中间配方并返还真实产物 |
+| ME GT半接管中枢 | 与其他输入仓共存，从 NEI 下单并自动展开缺失的组装机子配方 |
 | 固定模板自动 ME 输入总线 | 根据形状或模具自动提供挤压、流体固化配方 |
 | 固定模板自动 ME 输入总线镜像 | 与已绑定的模板总线共享材料 |
 | 线缆机模板输入总线 | 自动提供七种电路对应的导线加工配方 |
@@ -55,6 +57,23 @@ TenkeiTech 是面向 **GregTech: New Horizons** 的附属模组。它添加大�
 镜像与主机共用材料和样板。
 
 **鸿蒙之眼**：可额外安装一个超级样板总成或有效镜像，但仍需保留原本的一个普通物品输入总线和两个普通流体输入仓。
+
+#### ME GT接管中枢
+
+**WIP：开发中，暂未开放合成配方。**
+
+安装在接受双输入仓的组装机多方块中并连接 ME。在同网 ME 合成终端中，按住 **Ctrl 点击 NEI 配方覆盖**打开合成计划，点击“开始”下单。
+每次下单一份原始配方产量，队列最多 32 项，材料由 AE 收集。两种中枢为独立机器，接入有效 ME 网络即可使用，不设启停开关。产物通过机器原生输出总线输出，需使用 ME 输出总线或配置回 ME 的路径，回网后由 AE 推进订单。中枢 UI 显示状态和队列；结构冲突原因直接显示在机器控制器中。
+
+- **完全接管**：结构中只能有一个，不能同时安装其他物品、流体或双输入仓；成型空闲后固定为组装机模式。优先使用 ME 现货和既有子样板，缺少时自动展开组装机子配方；子步骤按机器自身并行能力分轮加工。下单前及点击“开始”时检查整棵配方树的电压、非消耗催化剂和单次输出空间；未安装输出总线或空间不足会阻止下单，维护不足仅聊天警告。
+- **半接管**：可与其他输入仓和超级样板总成共存，不独占机器、不永久锁模式，仅在原批次结束后的空闲边界切至组装机。与完全接管一样自动递归展开缺少样板与现货的组装机中间材料，顶层一份、子配方按机器并行能力分轮加工，并执行相同的下单体检。
+- **催化剂**：两种中枢均在点击“开始”时，从 ME 预扣整棵配方树的非消耗催化剂，每种仅暂存 1 个／1 mB，最多 64 种；每步只使用自身配方所需的种类，整单完成或取消后归还，拆机时退回或掉落。提交失败自动退还，断网或满网时保留余量重试。编程电路无需库存。
+- **同网路由**：唯一在线的完全接管中枢优先，其故障会直接报出；没有在线的完全接管时，才使用唯一在线的半接管。多个在线的完全接管会产生冲突，需断开或拆除多余中枢。
+
+下单或点击“开始”失败时，居中弹窗显示具体原因；停机原因为空时显示“机器已异常停机，请修复并重新开启工作。”。确认后返回原终端、NEI 配方页或合成计划。
+
+仍需满足原机器结构、能源和维护要求，并保留结构要求的输出部件。中途停机遵循 GT 原生损失规则，不补发尚未完成的产物。
+首版支持确定性单物品输出组装机配方；采用独立处理逻辑的附属控制器需另行适配。
 
 #### 固定模板与固定电路输入总线
 
@@ -367,6 +386,8 @@ This is an unofficial community addon, not an official GTNH project.
 | --- | --- |
 | ME Super Pattern Buffer | Stores processing patterns and supplies multiblocks with items and fluids |
 | ME Super Pattern Buffer Proxy | Shares a linked buffer's inputs with another machine |
+| ME GT Full Takeover Hub | Dedicated assembler input with missing intermediate recipes and real output delivery |
+| ME GT Partial Takeover Hub | Expands missing assembler intermediates while coexisting with other inputs |
 | Auto Template ME Input Bus | Provides Extruder or Fluid Solidifier recipes from a bound shape or mold |
 | Auto Template ME Input Bus Mirror | Shares materials from a linked template bus |
 | Wiremill Template ME Input Bus | Provides wire recipes for seven circuit settings |
@@ -374,6 +395,20 @@ This is an unofficial community addon, not an official GTNH project.
 | Wireless ME Network Core | Connects GT ME hatches to the main network wirelessly |
 | Wireless ME Network Bookmark | Selects a favorite network for convenient hatch binding |
 | Better ME Requester | Keeps items and fluids stocked through automatic crafting |
+
+#### ME GT Takeover Hub
+
+**WIP: In development; crafting recipes are currently unavailable.**
+
+Install in an assembler multiblock that accepts dual-input hatches and connect it to ME. From a crafting terminal on the same network, **Ctrl-click the NEI recipe overlay** to review the crafting plan, then click Start. Each request targets one original recipe yield; up to 32 orders can be queued. AE gathers ingredients. The full and partial hubs are separate machines, ready for use on an active ME network without an enable/disable switch. Outputs use the machine's native output buses. Install ME output buses or provide a return path to ME so AE can advance the order. The hub UI shows status and queued orders; structural conflicts appear in the machine controller.
+
+The **full hub** must be the structure's only input hatch or bus and locks the formed machine to assembler mode. Both hubs use existing stock and child patterns first, recursively expand missing assembler intermediates, and process child batches in rounds bounded by the machine's native parallel limit, with one top-level craft. Voltage, reusable catalysts and space for one yield of every recipe are checked before planning and again on Start. Missing output buses or insufficient space block ordering; maintenance issues only produce a chat warning. The **partial hub** coexists with other inputs and Super Pattern Buffers without reserving the machine or permanently locking modes. It switches to assembler mode only at an idle boundary after the current batch.
+
+On Start, both hubs reserve reusable catalysts for the entire recipe tree from ME: one item or 1 mB per type, up to 64 types. Each step uses only its own recipe's catalysts. They return when the order completes or is cancelled; breaking the hub returns or drops them. Failed submissions return reservations, retaining any remainder for retry if ME is full or offline. Integrated circuits need no stock.
+
+Original structure, power, maintenance and structural output requirements apply. GT interruptions do not refund consumed ingredients or create unfinished outputs. This first version supports deterministic single-item-output assembler recipes; controllers with custom processing paths require separate adaptation.
+The unique online full hub takes routing priority and reports its faults directly. Only when no full hub is online does routing fall back to a unique online partial hub. Disconnect or remove excess full hubs to resolve network conflicts.
+Order and Start failures show the specific reason in a centered notice. An empty shutdown reason falls back to “Machine shut down. Repair and re-enable the controller.” Dismiss it to return to the terminal, NEI recipe page or crafting plan.
 
 #### ME Super Pattern Buffer
 

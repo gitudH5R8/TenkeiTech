@@ -90,9 +90,14 @@ public final class MachinePatternBatch {
         return priorityMirrorTarget() != null || active() && (state != State.COLLECTING || tick() != openedTick);
     }
 
+    /** Safe idle boundary for mode preflight. */
+    public boolean isMachineIdle() {
+        return usable() && idle();
+    }
+
     /** A read-only mode probe still cycles the public mode API, so only run it while the machine is safe to inspect. */
     public boolean canInspectModes() {
-        return priorityMirrorTarget() == null && !active() && usable() && idle();
+        return priorityMirrorTarget() == null && !active() && isMachineIdle();
     }
 
     public boolean canAccept(MTESuperCraftingInputME host) {

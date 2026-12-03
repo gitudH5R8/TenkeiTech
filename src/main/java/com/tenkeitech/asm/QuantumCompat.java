@@ -38,6 +38,25 @@ public final class QuantumCompat {
 
     private QuantumCompat() {}
 
+    public static boolean supportsECOCraftConfirm() {
+        final String tracker = "cn/dancingsnow/neoecoae/platform/ae2/crafting/confirm/ECOCraftConfirmTracker";
+        final String session = "cn/dancingsnow/neoecoae/platform/ae2/crafting/confirm/ECOCraftConfirmSession";
+        final String update = "(Lnet/minecraft/entity/player/EntityPlayerMP;L" + tracker + "$Tracked;)V";
+        final String planningFailed = "(Ljava/util/function/Supplier;)V";
+        return inspect("ECO crafting confirmation", contract -> {
+            contract.staticMethod(tracker, "update", update);
+            contract.staticMethod(tracker, "start", "(Lnet/minecraft/entity/player/EntityPlayerMP;IZZJ)V");
+            contract.staticMethod(tracker, "startBigOrder", "(Lnet/minecraft/entity/player/EntityPlayerMP;IZJ)V");
+            contract.staticMethod(
+                tracker,
+                "isCurrentReport",
+                "(Lnet/minecraft/entity/player/EntityPlayerMP;IJLjava/lang/Object;)Z");
+            contract.method(session, "planningFailed", planningFailed, true);
+            contract
+                .callSite(tracker, "update", update, Opcodes.INVOKEVIRTUAL, session, "planningFailed", planningFailed);
+        });
+    }
+
     public static boolean supportsECO() {
         String root = "cn/dancingsnow/neoecoae/";
         String logic = root + "crafting/execution/ECOCraftingCPULogic";
@@ -57,8 +76,13 @@ public final class QuantumCompat {
             contract.method(
                 logic,
                 "tickCraftingLogic",
-                "(L" + AE + "api/networking/energy/IEnergyGrid;L" + root + "platform/ae2/crafting/ICraftingService;)V",
-                true);
+                "(L" + AE
+                    + "api/networking/energy/IEnergyGrid;L"
+                    + root
+                    + "platform/ae2/crafting/ICraftingService;L"
+                    + root
+                    + "platform/ae2/grid/GridView;)V",
+                false);
             contract.method(
                 executor,
                 "isFinalPattern",
@@ -134,15 +158,21 @@ public final class QuantumCompat {
         }
 
         void pushSite(String owner, String caller) {
+            callSite(owner, caller, null, Opcodes.INVOKEINTERFACE, CRAFT + "ICraftingMedium", "pushPattern", PUSH);
+        }
+
+        void callSite(String owner, String caller, String callerDescriptor, int opcode, String targetOwner,
+            String targetName, String targetDescriptor) {
             int sites = 0;
-            for (MethodNode method : node(owner).methods) if (caller.equals(method.name)) {
-                for (var instruction : method.instructions.toArray())
-                    if (instruction instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKEINTERFACE
-                        && (CRAFT + "ICraftingMedium").equals(call.owner)
-                        && "pushPattern".equals(call.name)
-                        && PUSH.equals(call.desc)) sites++;
-            }
-            if (sites != 1) throw new IllegalStateException("changed dispatch site: " + owner + "." + caller);
+            for (MethodNode method : node(owner).methods)
+                if (caller.equals(method.name) && (callerDescriptor == null || callerDescriptor.equals(method.desc))) {
+                    for (var instruction : method.instructions.toArray())
+                        if (instruction instanceof MethodInsnNode call && call.getOpcode() == opcode
+                            && targetOwner.equals(call.owner)
+                            && targetName.equals(call.name)
+                            && targetDescriptor.equals(call.desc)) sites++;
+                }
+            if (sites != 1) throw new IllegalStateException("changed call site: " + owner + "." + caller);
         }
     }
 }

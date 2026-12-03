@@ -45,6 +45,8 @@ public class Config {
     public static int wiremillTemplateInputMetaTileId = 32606;
     public static int benderTemplateInputMetaTileId = 32607;
     public static int condensateAssemblyDebugMetaTileId = 32608;
+    public static int gtFullTakeoverHubMetaTileId = 32609;
+    public static int gtPartialTakeoverHubMetaTileId = 32610;
     public static int longInputExposureStackLimit = 1_024;
     public static boolean enablePatternUpload = true;
     public static boolean enableWirelessAe = true;
@@ -167,6 +169,20 @@ public class Config {
             1,
             32765,
             "MetaTileEntity ID for the Condensate Assembly Debug controller. Change this before creating worlds if it conflicts.");
+        gtFullTakeoverHubMetaTileId = configuration.getInt(
+            "gtFullTakeoverHubMetaTileId",
+            CATEGORY_MACHINES,
+            gtFullTakeoverHubMetaTileId,
+            1,
+            32765,
+            "MetaTileEntity ID for the ME GT Full Takeover Hub. Change before creating worlds if it conflicts.");
+        gtPartialTakeoverHubMetaTileId = configuration.getInt(
+            "gtPartialTakeoverHubMetaTileId",
+            CATEGORY_MACHINES,
+            gtPartialTakeoverHubMetaTileId,
+            1,
+            32765,
+            "MetaTileEntity ID for the ME GT Partial Takeover Hub. Change before creating worlds if it conflicts.");
         longInputExposureStackLimit = configuration.getInt(
             "longInputExposureStackLimit",
             CATEGORY_MACHINES,
@@ -340,6 +356,8 @@ public class Config {
                         "wiremillTemplateInputMetaTileId",
                         "benderTemplateInputMetaTileId",
                         "condensateAssemblyDebugMetaTileId",
+                        "gtFullTakeoverHubMetaTileId",
+                        "gtPartialTakeoverHubMetaTileId",
                         "longInputExposureStackLimit")));
         localizeCategory(configuration, "etc", "tenkeitech.config.other");
         localizeCategory(configuration, CATEGORY_PATTERN_UPLOAD, "tenkeitech.config.patternupload");

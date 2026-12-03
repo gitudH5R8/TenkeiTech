@@ -45,12 +45,16 @@ public final class MaintainerRegistration implements IGuiHandler {
 
     @Override
     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        if (com.tenkeitech.takeover.TakeoverPlanGui.handles(id))
+            return com.tenkeitech.takeover.TakeoverPlanGui.server(id, player);
         return id == GUI_ID && world.getTileEntity(x, y, z) instanceof TileBetterLevelMaintainer tile
             && tile.canUse(player) ? new ContainerBetterLevelMaintainer(player, tile) : null;
     }
 
     @Override
     public Object getClientGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
+        if (com.tenkeitech.takeover.TakeoverPlanGui.handles(id))
+            return TenkeiTech.proxy.createTakeoverPlanGui(id, player, world, x, y, z);
         return id == GUI_ID && world.getTileEntity(x, y, z) instanceof TileBetterLevelMaintainer tile
             ? TenkeiTech.proxy.createMaintainerGui(player, tile)
             : null;

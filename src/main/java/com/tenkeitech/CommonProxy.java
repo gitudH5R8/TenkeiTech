@@ -17,7 +17,9 @@ import com.tenkeitech.universalwand.UniversalWandNetwork;
 import com.tenkeitech.wireless.WirelessAeEventHandler;
 
 import appeng.api.AEApi;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
+import cpw.mods.fml.common.event.FMLInterModComms;
 import cpw.mods.fml.common.event.FMLLoadCompleteEvent;
 import cpw.mods.fml.common.event.FMLModIdMappingEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
@@ -40,6 +42,7 @@ public class CommonProxy {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS
             .register(new com.tenkeitech.resonating.ResonatingInteractionHandler());
         PatternUploadNetwork.init();
+        com.tenkeitech.takeover.TakeoverNetwork.init();
         UniversalWandNetwork.init();
         cpw.mods.fml.common.FMLCommonHandler.instance()
             .bus()
@@ -92,6 +95,11 @@ public class CommonProxy {
         AutoTemplateInteractionHandler.register();
         WirelessAeEventHandler.register();
         WirelessMeHatchWailaIntegration.init();
+        if (Loader.isModLoaded("neoecoae")) {
+            // Atomic scaled pushes retain the ordinary dispatch hook and its CPU ownership check.
+            FMLInterModComms
+                .sendMessage("neoecoae", "directBatchBuffer", "com.tenkeitech.machine.AbstractGTTakeoverHub");
+        }
         AEApi.instance()
             .registries()
             .interfaceTerminal()
@@ -114,6 +122,16 @@ public class CommonProxy {
 
     public void receiveMaintainerData(com.tenkeitech.maintainer.MaintainerNetwork.Data data) {}
 
+    public void markTakeoverRequest() {}
+
+    public void enqueueTakeoverNotice(com.tenkeitech.takeover.TakeoverNetwork.Notice notice,
+        net.minecraft.network.INetHandler connection) {}
+
+    public Object createTakeoverPlanGui(int id, net.minecraft.entity.player.EntityPlayer player,
+        net.minecraft.world.World world, int x, int y, int z) {
+        return null;
+    }
+
     public void receiveAutoTemplateCatalog(com.tenkeitech.autotemplate.AutoTemplateCatalogSync.Page page,
         net.minecraft.network.INetHandler connection) {}
 
@@ -121,6 +139,7 @@ public class CommonProxy {
         // Loading a world and restoring registries on exit both fire this event.
         // Discard stale numeric identities now; the first world load prepares the new catalog.
         AutoTemplateRecipeRegistry.invalidate();
+        com.tenkeitech.takeover.TakeoverRecipes.invalidate();
     }
 
     public void enqueuePatternUploadPage(PatternUploadNetwork.TargetsPageMessage message) {}
