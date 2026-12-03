@@ -610,10 +610,6 @@ public final class UniversalWandNetwork {
         CHANNEL.sendToServer(new ChainStartMessage(x, y, z));
     }
 
-    public static void requestBuildStart(int x, int y, int z, int side, float hitX, float hitY, float hitZ, int core) {
-        requestBuildStart(x, y, z, side, hitX, hitY, hitZ, core, false);
-    }
-
     public static void requestBuildStart(int x, int y, int z, int side, float hitX, float hitY, float hitZ, int core,
         boolean undo) {
         CHANNEL.sendToServer(new BuildStartMessage(x, y, z, side, hitX, hitY, hitZ, core, undo));

@@ -23,7 +23,6 @@ import com.cleanroommc.modularui.drawable.Rectangle;
 import com.cleanroommc.modularui.factory.GuiData;
 import com.cleanroommc.modularui.screen.ModularPanel;
 import com.cleanroommc.modularui.utils.Alignment;
-import com.cleanroommc.modularui.utils.Color;
 import com.cleanroommc.modularui.value.sync.BooleanSyncValue;
 import com.cleanroommc.modularui.value.sync.IntSyncValue;
 import com.cleanroommc.modularui.value.sync.InteractionSyncHandler;
@@ -864,34 +863,6 @@ public final class UniversalWandGui {
         };
     }
 
-    private static TextWidget<?> label(String key, int y, int width) {
-        return new TextWidget<>(IKey.lang("tenkeitech.gui.universal_wand." + key)).pos(12, y + 2)
-            .size(width, 16)
-            .maxWidth(width);
-    }
-
-    private static ParentWidget<?> toggle(String key, BooleanSyncValue value, int y) {
-        ToggleButton button = new ToggleButton().value(value)
-            .overlay(true, GuiTextures.CHECK_BOX_FULL)
-            .overlay(false, GuiTextures.CHECK_BOX_EMPTY)
-            .size(18, 18)
-            .pos(210, 0);
-        if ("collect_items".equals(key) || "ae_priority".equals(key)
-            || "shears".equals(key)
-            || "hoe".equals(key)
-            || "force_kill".equals(key)
-            || "building_ae".equals(key)
-            || "beheading".equals(key)
-            || "spawn_egg".equals(key)
-            || "player_protection".equals(key)
-            || "no_aggro".equals(key)
-            || "time_acceleration".equals(key)) button.tooltipDynamic(tooltip -> featureTooltip(tooltip, key));
-        return new ParentWidget<>().size(240, 20)
-            .pos(0, y)
-            .child(label(key, 0, 186))
-            .child(button);
-    }
-
     private static ButtonWidget<?> coreButton(EntityPlayer player, ItemStack expected, IntSyncValue selected,
         ItemUniversalWand.BuildingCore core, String key) {
         return actionButton(key, () -> ItemUniversalWand.setBuildingCore(player, expected, core))
@@ -902,23 +873,6 @@ public final class UniversalWandGui {
                     .scale(1.0F))
             .tooltipDynamic(tooltip -> featureTooltip(tooltip, key))
             .size(68, 18);
-    }
-
-    private static ParentWidget<?> slider(IntSyncValue value, int min, int max, int y) {
-        return new ParentWidget<>().size(108, 18)
-            .pos(120, y)
-            .child(
-                new SliderWidget().background(GuiTextures.MC_BUTTON)
-                    .bounds(min, max)
-                    .stopper(1)
-                    .value(value)
-                    .size(108, 18))
-            .child(
-                IKey.dynamic(() -> String.valueOf(value.getIntValue()))
-                    .color(Color.WHITE.main)
-                    .asWidget()
-                    .size(108, 18)
-                    .textAlign(Alignment.Center));
     }
 
     private static ButtonWidget<?> actionButton(String key, Runnable action) {
