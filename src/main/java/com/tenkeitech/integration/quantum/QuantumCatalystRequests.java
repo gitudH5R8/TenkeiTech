@@ -15,7 +15,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.ChatComponentTranslation;
 import net.minecraftforge.common.util.Constants;
 
 import com.google.common.collect.ImmutableSet;
@@ -82,16 +81,23 @@ public final class QuantumCatalystRequests {
         List<ItemStack> missing = host.getMissingAutomaticItemCatalysts(pattern);
         if (missing.isEmpty()) return original.call(host, pattern, table);
         ICraftingLink parentLink = parent.getLastCraftingLink();
-        if (parentLink == null || parentLink.isCanceled() || parentLink.isDone() || !host.isActive()) return false;
+        if (parentLink == null || parentLink.isCanceled() || parentLink.isDone()) return false;
         BaseActionSource source = originalSource(parent);
         if (source == null) return false;
+        if (!host.isActive()) {
+            notice(parent, source, missing.get(0), "dispatch_failed");
+            return false;
+        }
         List<Request> needed = new ArrayList<>();
         for (ItemStack catalyst : missing) {
             Request request = find(parentLink.getCraftingID(), catalyst);
             if (request == null) {
+                if (requests.size() >= LIMIT) {
+                    notice(parent, source, catalyst, "dispatch_failed");
+                    return false;
+                }
                 List<ItemStack> ancestors = ((QuantumCpuSource) parent).tenkeitech$quantumOrder()
                     .ancestry(parent);
-                if (requests.size() >= LIMIT) return false;
                 request = new Request(parentLink.getCraftingID(), catalyst);
                 request.ancestry.addAll(ancestors);
                 request.ancestry.add(request.item.copy());
@@ -100,7 +106,11 @@ public final class QuantumCatalystRequests {
             }
             request.parentLink = parentLink;
             request.parentCpu = parent;
-            if (request.abandoned || request.uncertain) return false;
+            if (request.abandoned) return false;
+            if (request.uncertain) {
+                notice(parent, source, catalyst, "uncertain");
+                return false;
+            }
             advance(request, parent, source);
             if (!request.held) return false;
             needed.add(request);
@@ -117,14 +127,17 @@ public final class QuantumCatalystRequests {
             augmented
                 .setInventorySlotContents(table.getSizeInventory() + index, AEItemStack.create(needed.get(index).item));
         }
-        if (!original.call(host, pattern, augmented)) return false;
+        if (!original.call(host, pattern, augmented)) {
+            for (Request request : needed) notice(parent, source, request.item, "dispatch_failed");
+            return false;
+        }
         // pushPattern installs exactly these physical items transactionally before returning true.
         for (Request request : needed) {
             request.held = false;
             requests.remove(request);
         }
         dirty();
-        for (Request request : needed) if (request.notice != null) notice(request, source, "installed");
+        for (Request request : needed) notice(parent, source, request.item, "installed");
         return true;
     }
 
@@ -169,10 +182,16 @@ public final class QuantumCatalystRequests {
         try {
             IGrid grid = parent.getGrid();
             if (grid == null || grid != host.getProxy()
-                .getGrid()) return;
+                .getGrid()) {
+                notice(parent, source, request.item, "dispatch_failed");
+                return;
+            }
             // AE registers this cache under ICraftingGrid, not its implementation class.
             ICraftingGrid crafting = grid.getCache(ICraftingGrid.class);
-            if (!(crafting instanceof CraftingGridCache cache)) return;
+            if (!(crafting instanceof CraftingGridCache cache)) {
+                notice(parent, source, request.item, "dispatch_failed");
+                return;
+            }
             if (request.calculation == null) {
                 IAEItemStack extracted = Platform.poweredExtraction(
                     host.getProxy()
@@ -189,7 +208,7 @@ public final class QuantumCatalystRequests {
                 }
                 if (request.ancestry.size() > MAX_DEPTH || repeatsAncestor(request)) {
                     request.retryAfter = now + RETRY_TICKS;
-                    notice(request, source, "limit");
+                    notice(parent, source, request.item, "limit");
                     return;
                 }
                 request.calculationGrid = grid;
@@ -200,32 +219,34 @@ public final class QuantumCatalystRequests {
                     source,
                     AEItemStack.create(request.item),
                     null);
-                // Replanning a waiting order is not a recovery; keep its last failure notice.
-                if (request.notice == null) notice(request, source, "started");
+                notice(parent, source, request.item, "started");
                 return;
             }
             if (!request.calculation.isDone()) return;
             ICraftingJob job = request.calculation.get();
             request.calculation = null;
             request.retryAfter = now + RETRY_TICKS;
-            if (request.calculationGrid != grid) return;
+            if (request.calculationGrid != grid) {
+                notice(parent, source, request.item, "dispatch_failed");
+                return;
+            }
             if (job == null || job.isSimulation()) {
-                notice(request, source, "missing");
+                notice(parent, source, request.item, "missing");
                 return;
             }
             if (job.getByteTotal() < 0 || !(job.getOutput() instanceof IAEItemStack output)
                 || output.getStackSize() != 1
                 || !same(output.getItemStack(), request.item)) {
-                notice(request, source, "failed");
+                notice(parent, source, request.item, "failed");
                 return;
             }
             CraftingCPUCluster target = ((QuantumCpu) parent).tenkeitech$childCpu();
             if (target == null || !target.isActive() || target.getGrid() != grid) {
-                notice(request, source, "quantum_unavailable");
+                notice(parent, source, request.item, "quantum_unavailable");
                 return;
             }
             if (!job.supportsCPUCluster(target)) {
-                notice(request, source, "failed");
+                notice(parent, source, request.item, "failed");
                 return;
             }
             // A throwing third-party submission has unknown commit state. Never blindly submit it twice.
@@ -239,35 +260,23 @@ public final class QuantumCatalystRequests {
             }
             request.uncertain = false;
             dirty();
-            notice(request, source, request.link == null ? "quantum_unavailable" : "submitted");
+            notice(parent, source, request.item, request.link == null ? "quantum_unavailable" : "submitted");
         } catch (InterruptedException interrupted) {
             Thread.currentThread()
                 .interrupt();
             failedCalculation(request, now);
-            notice(request, source, "failed");
+            notice(parent, source, request.item, "failed");
         } catch (Exception failure) {
             failedCalculation(request, now);
-            if (notice(request, source, request.uncertain ? "uncertain" : "failed"))
+            if (notice(parent, source, request.item, request.uncertain ? "uncertain" : "failed"))
                 GTLoggers.GT_FML_LOGGER.warn("Could not prepare an independent quantum catalyst order", failure);
         }
     }
 
-    /** Transient status only: retries of the same failure do not spam chat or the log. */
-    private static boolean notice(Request request, BaseActionSource source, String state) {
-        if (state.equals(request.notice)) return false;
-        request.notice = state;
-        try {
-            String name = request.item.getDisplayName();
-            GTLoggers.GT_FML_LOGGER
-                .info("[QuantumCatalyst] state={} catalyst={} parent={}", state, name, request.parent);
-            if (source instanceof PlayerSource player) player.player
-                .addChatMessage(new ChatComponentTranslation("tenkeitech.chat.automatic_catalyst." + state, name));
-        } catch (RuntimeException failure) {
-            // A notification failure must not turn an accepted item transaction into a rejected push.
-            GTLoggers.GT_FML_LOGGER
-                .warn("Could not send quantum catalyst status {} for {}", state, request.parent, failure);
-        }
-        return true;
+    private static boolean notice(CraftingCPUCluster parent, BaseActionSource source, ItemStack catalyst,
+        String state) {
+        return ((QuantumCpuSource) parent).tenkeitech$catalystNotices()
+            .report(parent, source, catalyst, state);
     }
 
     private static boolean repeatsAncestor(Request request) {
@@ -480,7 +489,6 @@ public final class QuantumCatalystRequests {
         boolean held;
         boolean abandoned;
         boolean uncertain;
-        String notice;
 
         Request(String parent, ItemStack item) {
             this.parent = parent;

@@ -4,7 +4,11 @@
  */
 package com.tenkeitech.integration.quantum;
 
+import com.tenkeitech.ae.AutomaticCatalystNotices;
+
 public interface QuantumCpuSource {
 
     QuantumOrderContext tenkeitech$quantumOrder();
+
+    AutomaticCatalystNotices tenkeitech$catalystNotices();
 }
