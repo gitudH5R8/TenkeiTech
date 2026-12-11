@@ -274,6 +274,103 @@ public final class MTEWirelessNetworkCore extends MTEHatch implements IGridProxy
         }
     }
 
+    /** Tool-only replacement: keep the old member/token until the new connection has been committed. */
+    public BindResult pasteTarget(EntityPlayer player, WirelessAeTargetLocation target) {
+        IGregTechTileEntity base = getBaseMetaTileEntity();
+        if (base == null || !base.isServerSide() || !Config.enableWirelessAe) return BindResult.CORE_OFFLINE;
+        if (!canUseNetwork(player)) return BindResult.ACCESS_DENIED;
+        if (target == null || isOwnLocation(target)) return BindResult.INVALID_TARGET;
+        if (!isTargetDimensionAllowed(target)) return BindResult.CROSS_DIMENSION_DISABLED;
+        WirelessAeWorldData data = WirelessAeWorldData.get(base.getWorld());
+        WirelessAeWorldData.MembershipRecord previous = data
+            .getMembershipAtBlock(target.dimensionId(), target.x(), target.y(), target.z());
+        if (previous == null) return bindTarget(player, target);
+        if (frequency.equals(previous.frequency())) return BindResult.MEMBER_ALREADY_BOUND;
+        MTEWirelessNetworkCore oldCore = WirelessAeRuntimeRegistry
+            .findLoadedCore(base.getWorld(), data.getNetwork(previous.frequency()));
+        if (oldCore == null) return BindResult.CORE_OFFLINE;
+        if (!oldCore.canUseNetwork(player)) return BindResult.ACCESS_DENIED;
+        MemberBinding oldMember = oldCore.findMemberAtBlock(previous.target());
+        if (oldMember == null || !data.matches(oldMember.target, oldCore.frequency, oldMember.bindingToken))
+            return BindResult.TARGET_ALREADY_BOUND;
+        if (members.size() >= Config.wirelessMaxMembers) return BindResult.MEMBER_LIMIT;
+        IGridNode candidate = WirelessAeTargetResolver.resolveLoaded(base.getWorld(), target);
+        IGridNode bridge = getGridNode(ForgeDirection.UNKNOWN);
+        if (candidate == null || bridge == null || candidate.getMachine() instanceof MTEWirelessNetworkCore)
+            return BindResult.INVALID_TARGET;
+
+        UUID token = UUID.randomUUID();
+        Result connection = null;
+        MemberBinding replacement = null;
+        boolean replaced = false;
+        boolean committed = false;
+        try {
+            // Connecting first would briefly merge both ME networks and can cause controller conflicts.
+            // Unlike lifecycle cleanup, replacement must stop if destroying the previous edge fails.
+            if (oldMember.runtimeConnection != null) {
+                IGridConnection previousConnection = oldMember.runtimeConnection;
+                previousConnection.destroy();
+                if (previousConnection.a()
+                    .getConnections()
+                    .contains(previousConnection)
+                    || previousConnection.b()
+                        .getConnections()
+                        .contains(previousConnection)) {
+                    return BindResult.FAILED;
+                }
+                oldMember.runtimeConnection = null;
+            }
+            disconnectRuntime(oldMember);
+            connection = connectWithDiagnostics(bridge, candidate);
+            if (!connection.accepted()) return mapFailure(connection.status());
+            replaced = data.replaceMembership(
+                oldMember.target,
+                oldCore.frequency,
+                oldMember.bindingToken,
+                target,
+                frequency,
+                token);
+            if (!replaced) return BindResult.TARGET_ALREADY_BOUND;
+            replacement = new MemberBinding(target, token);
+            installRuntimeConnection(replacement, connection, bridge, candidate);
+            replacement.nextReconnectTick = base.getTimer() + Config.wirelessReconnectIntervalTicks;
+            members.add(replacement);
+            WirelessAeRuntimeRegistry.register(this, target);
+            oldCore.removeMember(oldMember, false);
+            markDirty();
+            committed = true;
+            return connection.status() == Status.ALREADY_SAME_GRID ? BindResult.ALREADY_SAME_GRID : BindResult.BOUND;
+        } catch (RuntimeException error) {
+            TenkeiTech.LOG.error("Wireless ME network replacement failed for {}", target, error);
+            return BindResult.FAILED;
+        } finally {
+            if (!committed) {
+                if (replaced) data.replaceMembership(
+                    target,
+                    frequency,
+                    token,
+                    oldMember.target,
+                    oldCore.frequency,
+                    oldMember.bindingToken);
+                if (connection != null) rollbackUncommittedBinding(data, target, token, replacement, connection);
+                if (!oldCore.members.contains(oldMember)) oldCore.members.add(oldMember);
+                WirelessAeRuntimeRegistry.register(oldCore, oldMember.target);
+                try {
+                    if (!isRuntimeConnectionAlive(oldMember)) disconnectRuntime(oldMember);
+                    oldCore.attemptReconnect(oldMember);
+                } catch (RuntimeException error) {
+                    TenkeiTech.LOG.error("Wireless ME rollback reconnect failed for {}", oldMember.target, error);
+                }
+                if (!isRuntimeConnectionAlive(oldMember)) {
+                    oldMember.nextReconnectTick = 0;
+                    com.tenkeitech.wireless.WirelessAeEventHandler
+                        .send(player, "tenkeitech.wireless.copy_tool.restore_pending");
+                    TenkeiTech.LOG.warn("Wireless ME binding retained for {}; reconnect pending", oldMember.target);
+                }
+            }
+        }
+    }
+
     /** Removes one loaded member only after revalidating team access and its persistent membership token. */
     public UnbindResult unbindTarget(EntityPlayer player, WirelessAeTargetLocation target) {
         IGregTechTileEntity base = getBaseMetaTileEntity();

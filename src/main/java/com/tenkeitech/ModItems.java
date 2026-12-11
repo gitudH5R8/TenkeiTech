@@ -31,6 +31,7 @@ public final class ModItems {
         false);
 
     public static final ItemUniversalWand UNIVERSAL_WAND = new ItemUniversalWand();
+    public static final Item WIRELESS_NETWORK_COPY_TOOL = new com.tenkeitech.item.ItemWirelessNetworkCopyTool();
     public static final com.tenkeitech.item.ItemBetterMachineProjector BETTER_MACHINE_PROJECTOR = new com.tenkeitech.item.ItemBetterMachineProjector();
     public static final Item PATTERN_BUFFER_COPY_TOOL = new ItemPatternBufferTransferTool(
         ItemPatternBufferTransferTool.Mode.COPY);
@@ -60,6 +61,7 @@ public final class ModItems {
             20,
             true);
         GameRegistry.registerItem(UNIVERSAL_WAND, "universal_wand");
+        GameRegistry.registerItem(WIRELESS_NETWORK_COPY_TOOL, "wireless_network_copy_tool");
         GameRegistry.registerItem(BETTER_MACHINE_PROJECTOR, "better_machine_projector");
         GameRegistry.registerItem(PATTERN_BUFFER_COPY_TOOL, "pattern_buffer_copy_tool");
         GameRegistry.registerItem(PATTERN_BUFFER_CUT_TOOL, "pattern_buffer_cut_tool");
@@ -69,6 +71,8 @@ public final class ModItems {
     }
 
     public static void registerRecipes() {
+        GameRegistry
+            .addShapelessRecipe(new ItemStack(WIRELESS_NETWORK_COPY_TOOL), new ItemStack(WIRELESS_NETWORK_COPY_TOOL));
         GameRegistry.addShapelessRecipe(
             new ItemStack(BETTER_MACHINE_PROJECTOR),
             new ItemStack(StructureLibAPI.getDefaultHologramItem()));

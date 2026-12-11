@@ -5,17 +5,21 @@
 package com.tenkeitech.wireless;
 
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ChatComponentTranslation;
 import net.minecraft.world.ChunkPosition;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.BlockSnapshot;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.event.world.WorldEvent;
 
+import com.tenkeitech.item.ItemWirelessNetworkCopyTool;
 import com.tenkeitech.machine.MTEWirelessNetworkCore.BindResult;
 
 import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.eventhandler.Event;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -35,6 +39,29 @@ public final class WirelessAeEventHandler {
             .bus()
             .register(INSTANCE);
         registered = true;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onNetworkCopyTool(PlayerInteractEvent event) {
+        if (event.isCanceled() || event.world == null
+            || event.world.isRemote
+            || event.action == PlayerInteractEvent.Action.RIGHT_CLICK_AIR
+            || event.useBlock == Event.Result.DENY
+            || event.useItem == Event.Result.DENY) return;
+        ItemStack held = event.entityPlayer.getHeldItem();
+        if (held == null || !(held.getItem() instanceof ItemWirelessNetworkCopyTool tool)) return;
+        if (event.action == PlayerInteractEvent.Action.RIGHT_CLICK_BLOCK
+            && !WirelessAeTargetResolver.isLoadedGtMeHatch(event.world, event.x, event.y, event.z)) return;
+        event.setCanceled(true);
+        tool.use(
+            held,
+            event.entityPlayer,
+            event.world,
+            event.x,
+            event.y,
+            event.z,
+            event.face,
+            event.action == PlayerInteractEvent.Action.LEFT_CLICK_BLOCK);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

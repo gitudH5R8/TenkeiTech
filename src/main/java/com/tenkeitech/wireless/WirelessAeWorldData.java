@@ -107,6 +107,31 @@ public final class WirelessAeWorldData extends WorldSavedData {
         markDirty();
     }
 
+    /** Changes one binding only while its previous identity still owns the block; also used for rollback. */
+    public synchronized boolean replaceMembership(WirelessAeTargetLocation previousTarget, UUID previousFrequency,
+        UUID previousToken, WirelessAeTargetLocation target, UUID frequency, UUID token) {
+        if (target == null || frequency == null
+            || token == null
+            || !matches(previousTarget, previousFrequency, previousToken)
+            || previousTarget.dimensionId() != target.dimensionId()
+            || previousTarget.x() != target.x()
+            || previousTarget.y() != target.y()
+            || previousTarget.z() != target.z()) return false;
+        for (ForgeDirection side : ForgeDirection.values()) {
+            WirelessAeTargetLocation location = new WirelessAeTargetLocation(
+                target.dimensionId(),
+                target.x(),
+                target.y(),
+                target.z(),
+                side);
+            if (!location.equals(previousTarget) && memberships.containsKey(location)) return false;
+        }
+        memberships.remove(previousTarget);
+        memberships.put(target, new Membership(frequency, token));
+        markDirty();
+        return true;
+    }
+
     public synchronized void upsertNetwork(UUID frequency, UUID owner, String name, int dimensionId, int x, int y,
         int z) {
         if (frequency == null || owner == null || name == null || name.isEmpty()) return;
