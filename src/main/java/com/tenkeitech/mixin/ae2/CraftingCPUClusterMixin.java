@@ -11,12 +11,10 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 
-import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.util.ChatComponentTranslation;
 import net.minecraftforge.common.util.Constants;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -30,6 +28,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.tenkeitech.ae.AutomaticCatalystNotices;
 import com.tenkeitech.ae.TransformedPatternRecovery;
 import com.tenkeitech.integration.quantum.QuantumCatalystRequests;
 import com.tenkeitech.integration.quantum.QuantumCpu;
@@ -74,9 +73,17 @@ public abstract class CraftingCPUClusterMixin implements QuantumCpuSource {
     @Unique
     private final QuantumOrderContext tenkeitech$quantumOrder = new QuantumOrderContext();
 
+    @Unique
+    private final AutomaticCatalystNotices tenkeitech$catalystNotices = new AutomaticCatalystNotices();
+
     @Override
     public QuantumOrderContext tenkeitech$quantumOrder() {
         return tenkeitech$quantumOrder;
+    }
+
+    @Override
+    public AutomaticCatalystNotices tenkeitech$catalystNotices() {
+        return tenkeitech$catalystNotices;
     }
 
     @Inject(method = "submitJob", at = @At("RETURN"))
@@ -137,9 +144,6 @@ public abstract class CraftingCPUClusterMixin implements QuantumCpuSource {
     protected boolean somethingChanged;
 
     @Shadow
-    protected String sourcePlayer;
-
-    @Shadow
     protected List<CraftUpdateListener> craftUpdateListeners;
 
     @Shadow
@@ -165,9 +169,6 @@ public abstract class CraftingCPUClusterMixin implements QuantumCpuSource {
 
     @Shadow
     protected abstract void updateCPU();
-
-    @Shadow
-    protected abstract EntityPlayerMP getPlayerByName(String playerName);
 
     @Unique
     private final TransformedPatternRecovery tenkeitech$patternRecovery = new TransformedPatternRecovery();
@@ -266,6 +267,7 @@ public abstract class CraftingCPUClusterMixin implements QuantumCpuSource {
         tenkeitech$reservedAutomaticCatalysts.clear();
         tenkeitech$automaticCatalystRetryAfter = 0;
         tenkeitech$capturingReservedCatalyst = false;
+        tenkeitech$catalystNotices.clear();
     }
 
     @Inject(method = "executeCrafting", at = @At("HEAD"), remap = false)
@@ -491,6 +493,7 @@ public abstract class CraftingCPUClusterMixin implements QuantumCpuSource {
             if (extracted == null || extracted.getStackSize() != 1) {
                 if (extracted != null) catalysts.add(extracted);
                 tenkeitech$returnToCpuInventory(catalysts);
+                tenkeitech$notifyCatalyst(catalyst, "dispatch_failed");
                 return false;
             }
             catalysts.add(extracted);
@@ -520,10 +523,14 @@ public abstract class CraftingCPUClusterMixin implements QuantumCpuSource {
         }
         if (!accepted) {
             tenkeitech$returnToCpuInventory(catalysts);
+            for (ItemStack catalyst : missing) tenkeitech$notifyCatalyst(catalyst, "dispatch_failed");
             return false;
         }
 
-        for (IAEStack<?> catalyst : catalysts) postChange(catalyst, machineSrc);
+        for (IAEStack<?> catalyst : catalysts) {
+            tenkeitech$catalystNotices.delivered(catalyst);
+            postChange(catalyst, machineSrc);
+        }
         return true;
     }
 
@@ -557,7 +564,10 @@ public abstract class CraftingCPUClusterMixin implements QuantumCpuSource {
             return;
         }
         IGrid grid = ((CraftingCPUCluster) (Object) this).getGrid();
-        if (grid == null || medium.getBaseMetaTileEntity() == null) return;
+        if (grid == null || medium.getBaseMetaTileEntity() == null) {
+            tenkeitech$notifyCatalyst(catalyst, "dispatch_failed");
+            return;
+        }
 
         try {
             IAEItemStack request = tenkeitech$createCatalystStack(catalyst);
@@ -570,10 +580,10 @@ public abstract class CraftingCPUClusterMixin implements QuantumCpuSource {
                 source,
                 request,
                 null);
-            tenkeitech$notifyPlayer("tenkeitech.chat.automatic_catalyst.started", catalyst.getDisplayName());
+            tenkeitech$notifyCatalyst(catalyst, "started");
         } catch (RuntimeException exception) {
             GTLoggers.GT_FML_LOGGER.warn("Failed to plan an automatic catalyst branch for {}", catalyst, exception);
-            tenkeitech$failAutomaticCatalyst("tenkeitech.chat.automatic_catalyst.failed", catalyst.getDisplayName());
+            tenkeitech$failAutomaticCatalyst(catalyst, "failed");
         }
     }
 
@@ -586,30 +596,22 @@ public abstract class CraftingCPUClusterMixin implements QuantumCpuSource {
         try {
             ICraftingJob job = future.get();
             if (job == null || job.isSimulation()) {
-                tenkeitech$failAutomaticCatalyst(
-                    "tenkeitech.chat.automatic_catalyst.missing",
-                    requested == null ? "?" : requested.getDisplayName());
+                tenkeitech$failAutomaticCatalyst(requested, "missing");
                 return;
             }
             IAEStack<?> output = job.getOutput();
             if (requested == null || !(output instanceof IAEItemStack itemOutput)
                 || output.getStackSize() <= 0
                 || !ItemPatternCatalystMarker.isSameCatalyst(requested, itemOutput.getItemStack())) {
-                tenkeitech$failAutomaticCatalyst(
-                    "tenkeitech.chat.automatic_catalyst.failed",
-                    requested == null ? "?" : requested.getDisplayName());
+                tenkeitech$failAutomaticCatalyst(requested, "failed");
                 return;
             }
             if (!job.supportsCPUCluster((CraftingCPUCluster) (Object) this)) {
-                tenkeitech$failAutomaticCatalyst(
-                    "tenkeitech.chat.automatic_catalyst.failed",
-                    requested.getDisplayName());
+                tenkeitech$failAutomaticCatalyst(requested, "failed");
                 return;
             }
             if (!tenkeitech$attachAutomaticCatalystJob(job)) {
-                tenkeitech$failAutomaticCatalyst(
-                    "tenkeitech.chat.automatic_catalyst.capacity",
-                    requested == null ? "?" : requested.getDisplayName());
+                tenkeitech$failAutomaticCatalyst(requested, "capacity");
                 return;
             }
             if (requested != null && tenkeitech$findReservedCatalyst(requested) < 0
@@ -620,15 +622,11 @@ public abstract class CraftingCPUClusterMixin implements QuantumCpuSource {
             tenkeitech$automaticCatalystRequest = null;
         } catch (CancellationException | ExecutionException exception) {
             GTLoggers.GT_FML_LOGGER.warn("Automatic catalyst planning failed", exception);
-            tenkeitech$failAutomaticCatalyst(
-                "tenkeitech.chat.automatic_catalyst.failed",
-                requested == null ? "?" : requested.getDisplayName());
+            tenkeitech$failAutomaticCatalyst(requested, "failed");
         } catch (InterruptedException exception) {
             Thread.currentThread()
                 .interrupt();
-            tenkeitech$failAutomaticCatalyst(
-                "tenkeitech.chat.automatic_catalyst.failed",
-                requested == null ? "?" : requested.getDisplayName());
+            tenkeitech$failAutomaticCatalyst(requested, "failed");
         }
     }
 
@@ -720,18 +718,16 @@ public abstract class CraftingCPUClusterMixin implements QuantumCpuSource {
     }
 
     @Unique
-    private void tenkeitech$failAutomaticCatalyst(String messageKey, Object... arguments) {
+    private void tenkeitech$failAutomaticCatalyst(ItemStack catalyst, String state) {
         tenkeitech$automaticCatalystJob = null;
         tenkeitech$automaticCatalystRequest = null;
         tenkeitech$automaticCatalystRetryAfter = CraftingCPUCluster.getServerTick() + AUTOMATIC_CATALYST_RETRY_TICKS;
-        tenkeitech$notifyPlayer(messageKey, arguments);
+        tenkeitech$notifyCatalyst(catalyst, state);
     }
 
     @Unique
-    private void tenkeitech$notifyPlayer(String messageKey, Object... arguments) {
-        if (sourcePlayer == null || sourcePlayer.isEmpty()) return;
-        EntityPlayerMP player = getPlayerByName(sourcePlayer);
-        if (player != null) player.addChatMessage(new ChatComponentTranslation(messageKey, arguments));
+    private void tenkeitech$notifyCatalyst(ItemStack catalyst, String state) {
+        tenkeitech$catalystNotices.report((CraftingCPUCluster) (Object) this, currentJobSource, catalyst, state);
     }
 
     @Unique
