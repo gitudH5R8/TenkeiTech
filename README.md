@@ -113,6 +113,13 @@ TenkeiTech 是面向 **GregTech: New Horizons** 的附属模组。它添加大�
 - 每个核心默认最多绑定 **1024 台设备**，可在配置中调整。
 - 安装 Waila 时，可直接查看核心、收藏器和已绑定仓室的网络信息。
 
+#### ME网络复制工具
+
+手持工具**左键已绑定无线网络的 GT ME 仓室**复制网络，再**右键目标仓室**粘贴，可连续配置多个仓室。
+需要新旧核心均保持加载，并具有两个网络的使用权限。
+工具放入合成栏，可通过无序合成清空保存的配置。
+暂无获取配方。
+
 #### 更好的ME请求器
 
 把常用物品与流体加入补货清单，库存不足时自动发起合成，省去反复到终端手动下单。
@@ -453,6 +460,13 @@ Changing settings first returns affected materials to ME; if any remain, the set
 
 **Mirror:** use a data stick to link a loaded bus in the same dimension. Right-click opens the host settings.
 The mirror shares the host's materials with another controller.
+
+#### ME Network Copy Tool
+
+**Left-click a wirelessly bound GT ME hatch** to copy its network, then **right-click target hatches** to paste repeatedly.
+Both the old and new cores must remain loaded, and you need access to both networks.
+Craft the tool by itself to clear its saved configuration.
+The acquisition recipe is pending.
 
 #### Wireless ME Network
 
