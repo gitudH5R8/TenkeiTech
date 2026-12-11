@@ -38,15 +38,10 @@ public final class TenkeiTechLateMixins implements ILateMixinLoader {
         addIfLoaded(mixins, loadedMods, "sciencenotleisure", "gtnl.ProcessingLogicRecipeCacheMixin");
         if (loadedMods.contains("sciencenotleisure") && QuantumCompat.supportsGTNL())
             Collections.addAll(mixins, "gtnl.QuantumComputerMixin", "gtnl.QuantumCraftingCPUMixin");
-        if (loadedMods.contains("neoecoae") && QuantumCompat.supportsECOCraftConfirm())
-            mixins.add("eco.ECOCraftConfirmTrackerMixin");
-        if (loadedMods.contains("neoecoae") && QuantumCompat.supportsECO()) Collections.addAll(
-            mixins,
-            "eco.ECONativeCpuMixin",
-            "eco.ECOCraftingCPUMixin",
-            "eco.ECODispatchAccountingMixin",
-            "eco.ECONativeProviderMixin",
-            "eco.ECOVanillaExecutorMixin");
+        if (loadedMods.contains("neoecoae")) {
+            if (QuantumCompat.supportsECOCraftConfirm()) mixins.add("eco.ECOCraftConfirmTrackerMixin");
+            QuantumCompat.addECOMixins(mixins);
+        }
         addIfLoaded(
             mixins,
             loadedMods,

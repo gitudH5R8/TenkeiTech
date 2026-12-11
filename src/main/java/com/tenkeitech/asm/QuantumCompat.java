@@ -5,7 +5,9 @@
 package com.tenkeitech.asm;
 
 import java.io.IOException;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import net.minecraft.launchwrapper.Launch;
@@ -22,6 +24,7 @@ public final class QuantumCompat {
 
     private static final String AE = "appeng/";
     private static final String CRAFT = AE + "api/networking/crafting/";
+    private static final String MEDIUM = CRAFT + "ICraftingMedium";
     private static final String CPU = AE + "me/cluster/implementations/CraftingCPUCluster";
     private static final String PUSH = "(L" + CRAFT
         + "ICraftingPatternDetails;Lnet/minecraft/inventory/InventoryCrafting;)Z";
@@ -57,12 +60,12 @@ public final class QuantumCompat {
         });
     }
 
-    public static boolean supportsECO() {
+    public static void addECOMixins(List<String> mixins) {
         String root = "cn/dancingsnow/neoecoae/";
         String logic = root + "crafting/execution/ECOCraftingCPULogic";
         String executor = root + "crafting/execution/ECOVanillaCraftingExecutor";
         String nativeCpu = root + "platform/ae2/crafting/nativecpu/NativeECOCpu";
-        return inspect("ECO", contract -> {
+        inspect("ECO", contract -> {
             contract.extendsClass(nativeCpu, CPU);
             contract.method(nativeCpu, "submitJob", SUBMIT, true);
             contract.method(nativeCpu, "getLastCraftingLink", "()L" + CRAFT + "ICraftingLink;", true);
@@ -96,8 +99,31 @@ public final class QuantumCompat {
                     + root
                     + "platform/ae2/crafting/ICraftingProvider;)Z");
             contract.pushSite(executor, "executeCrafting");
-            contract.pushSite(root + "platform/ae2/crafting/NativeCraftingProvider", "pushPattern");
+            String dispatchMixin = ecoNativeDispatchMixin(contract, root + "platform/ae2/");
+            Collections.addAll(
+                mixins,
+                "eco.ECONativeCpuMixin",
+                "eco.ECOCraftingCPUMixin",
+                "eco.ECODispatchAccountingMixin",
+                dispatchMixin,
+                "eco.ECOVanillaExecutorMixin");
         });
+    }
+
+    private static String ecoNativeDispatchMixin(Contract contract, String platform) {
+        String provider = platform + "crafting/NativeCraftingProvider";
+        String batch = platform + "crafting/ECONativeBatchDispatch";
+        String push = "(L" + MEDIUM + ";L" + CRAFT + "ICraftingPatternDetails;Lappeng/util/inv/MEInventoryCrafting;)Z";
+        int direct = contract
+            .countCalls(provider, "pushPattern", null, Opcodes.INVOKEINTERFACE, MEDIUM, "pushPattern", PUSH);
+        int delegated = contract.countCalls(provider, "pushPattern", null, Opcodes.INVOKESTATIC, batch, "push", push);
+        if (direct == 1 && delegated == 0) return "eco.ECONativeProviderMixin";
+        if (direct == 0 && delegated == 1) {
+            contract.staticMethod(batch, "push", push);
+            contract.callSite(batch, "push", push, Opcodes.INVOKEINTERFACE, MEDIUM, "pushPattern", PUSH);
+            return "eco.ECONativeBatchDispatchMixin";
+        }
+        throw new IllegalStateException("changed call site: " + provider + ".pushPattern");
     }
 
     public static boolean supportsGTNL() {
@@ -158,10 +184,16 @@ public final class QuantumCompat {
         }
 
         void pushSite(String owner, String caller) {
-            callSite(owner, caller, null, Opcodes.INVOKEINTERFACE, CRAFT + "ICraftingMedium", "pushPattern", PUSH);
+            callSite(owner, caller, null, Opcodes.INVOKEINTERFACE, MEDIUM, "pushPattern", PUSH);
         }
 
         void callSite(String owner, String caller, String callerDescriptor, int opcode, String targetOwner,
+            String targetName, String targetDescriptor) {
+            if (countCalls(owner, caller, callerDescriptor, opcode, targetOwner, targetName, targetDescriptor) != 1)
+                throw new IllegalStateException("changed call site: " + owner + "." + caller);
+        }
+
+        int countCalls(String owner, String caller, String callerDescriptor, int opcode, String targetOwner,
             String targetName, String targetDescriptor) {
             int sites = 0;
             for (MethodNode method : node(owner).methods)
@@ -172,7 +204,7 @@ public final class QuantumCompat {
                             && targetName.equals(call.name)
                             && targetDescriptor.equals(call.desc)) sites++;
                 }
-            if (sites != 1) throw new IllegalStateException("changed call site: " + owner + "." + caller);
+            return sites;
         }
     }
 }
