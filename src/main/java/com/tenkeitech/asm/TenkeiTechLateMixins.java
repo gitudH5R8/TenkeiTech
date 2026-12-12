@@ -68,6 +68,13 @@ public final class TenkeiTechLateMixins implements ILateMixinLoader {
             addIfLoaded(
                 mixins,
                 loadedMods,
+                "NotEnoughItems",
+                "nei.ShapelessReusableIngredientMixin",
+                "nei.ShapedReusableIngredientMixin",
+                "nei.CachedShapedReusableIngredientMixin");
+            addIfLoaded(
+                mixins,
+                loadedMods,
                 "neenergistics",
                 "nee.PatternUploadTransferMixin",
                 "nee.PatternModeTransferMixin");

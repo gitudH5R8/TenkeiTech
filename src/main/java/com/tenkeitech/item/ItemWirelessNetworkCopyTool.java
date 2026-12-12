@@ -15,7 +15,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ChatComponentTranslation;
-import net.minecraft.util.IIcon;
 import net.minecraft.util.StatCollector;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -30,7 +29,6 @@ import com.tenkeitech.wireless.WirelessAeWorldData;
 
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import gregtech.api.enums.ItemList;
 import gregtech.api.interfaces.tileentity.IGregTechTileEntity;
 import gregtech.api.metatileentity.BaseMetaTileEntity;
 
@@ -43,7 +41,7 @@ public final class ItemWirelessNetworkCopyTool extends Item {
 
     public ItemWirelessNetworkCopyTool() {
         setUnlocalizedName("tenkeitech.wireless_network_copy_tool");
-        setTextureName("minecraft:paper");
+        setTextureName("tenkeitech:wireless_network_copy_tool");
         setCreativeTab(CreativeTabs.tabTools);
         setMaxStackSize(1);
     }
@@ -142,13 +140,6 @@ public final class ItemWirelessNetworkCopyTool extends Item {
     @Override
     public boolean onBlockStartBreak(ItemStack stack, int x, int y, int z, EntityPlayer player) {
         return true;
-    }
-
-    @Override
-    @SideOnly(Side.CLIENT)
-    public IIcon getIconFromDamage(int damage) {
-        return ItemList.Tool_DataStick.get(1)
-            .getIconIndex();
     }
 
     @Override

@@ -220,6 +220,7 @@ tenkeitech.wireless.security_rejected=AE2 网络安全系统拒绝了该绑定�
 tenkeitech.wireless.bind_failed=无法建立无线 AE 连接；已保留原绑定。
 tenkeitech.wireless.bind_success=已绑定无线 ME 网络。
 item.tenkeitech.wireless_network_copy_tool.name=ME网络复制工具
+tenkeitech.nei.not_consumed=不消耗
 tenkeitech.wireless.copy_tool.usage=左键仓室复制无线网络，右键仓室粘贴。
 tenkeitech.wireless.copy_tool.stored=已保存网络：%s（复制时名称）
 tenkeitech.wireless.copy_tool.copied=已复制无线网络：%s。

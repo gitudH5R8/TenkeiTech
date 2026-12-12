@@ -14,7 +14,12 @@ import com.tenkeitech.resonating.ResonatingBindingCardData;
 import com.tenkeitech.resonating.ResonatingPatternData;
 
 /** Applies two positional banks without consuming or modifying the card. */
-public final class RecipeResonatingBindingCard implements IRecipe {
+public final class RecipeResonatingBindingCard implements IRecipe, ReusableCraftingRecipe {
+
+    @Override
+    public boolean isReusableIngredient(ItemStack ingredient) {
+        return ingredient != null && ingredient.getItem() == ModItems.RESONATING_BINDING_CARD;
+    }
 
     @Override
     public boolean matches(InventoryCrafting grid, World world) {

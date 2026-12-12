@@ -73,6 +73,11 @@ public final class ModItems {
     public static void registerRecipes() {
         GameRegistry
             .addShapelessRecipe(new ItemStack(WIRELESS_NETWORK_COPY_TOOL), new ItemStack(WIRELESS_NETWORK_COPY_TOOL));
+        com.tenkeitech.recipe.RecipeCraftWirelessNetworkCopyTool networkCopyRecipe = new com.tenkeitech.recipe.RecipeCraftWirelessNetworkCopyTool();
+        GameRegistry.addRecipe(networkCopyRecipe);
+        FMLCommonHandler.instance()
+            .bus()
+            .register(networkCopyRecipe);
         GameRegistry.addShapelessRecipe(
             new ItemStack(BETTER_MACHINE_PROJECTOR),
             new ItemStack(StructureLibAPI.getDefaultHologramItem()));

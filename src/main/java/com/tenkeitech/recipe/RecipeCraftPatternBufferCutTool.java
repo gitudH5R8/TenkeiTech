@@ -19,7 +19,7 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.PlayerEvent.ItemCraftedEvent;
 
 /** Consumes a memory card while leaving the exact buffer stack in the crafting grid. */
-public final class RecipeCraftPatternBufferCutTool extends ShapelessRecipes {
+public final class RecipeCraftPatternBufferCutTool extends ShapelessRecipes implements ReusableCraftingRecipe {
 
     public RecipeCraftPatternBufferCutTool() {
         super(
@@ -42,6 +42,14 @@ public final class RecipeCraftPatternBufferCutTool extends ShapelessRecipes {
             if (stack != null && (stack.stackSize <= 0 || stack.stackSize == Integer.MAX_VALUE)) return false;
         }
         return true;
+    }
+
+    @Override
+    public boolean isReusableIngredient(ItemStack ingredient) {
+        ItemStack buffer = ModMetaTileEntities.superPatternBuffer;
+        return ingredient != null && buffer != null
+            && ingredient.getItem() == buffer.getItem()
+            && ingredient.getItemDamage() == buffer.getItemDamage();
     }
 
     /** Forge fires this before SlotCrafting consumes one item from each occupied slot. */

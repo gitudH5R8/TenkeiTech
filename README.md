@@ -118,7 +118,7 @@ TenkeiTech 是面向 **GregTech: New Horizons** 的附属模组。它添加大�
 手持工具**左键已绑定无线网络的 GT ME 仓室**复制网络，再**右键目标仓室**粘贴，可连续配置多个仓室。
 需要新旧核心均保持加载，并具有两个网络的使用权限。
 工具放入合成栏，可通过无序合成清空保存的配置。
-暂无获取配方。
+AE 内存卡与无线 ME 网络核心无序合成获取，仅消耗内存卡，核心保留。
 
 #### 更好的ME请求器
 
@@ -466,7 +466,7 @@ The mirror shares the host's materials with another controller.
 **Left-click a wirelessly bound GT ME hatch** to copy its network, then **right-click target hatches** to paste repeatedly.
 Both the old and new cores must remain loaded, and you need access to both networks.
 Craft the tool by itself to clear its saved configuration.
-The acquisition recipe is pending.
+Craft an AE Memory Card with a Wireless ME Network Core; only the card is consumed, and the core is retained.
 
 #### Wireless ME Network
 

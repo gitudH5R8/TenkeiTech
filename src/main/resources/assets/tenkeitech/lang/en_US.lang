@@ -220,6 +220,7 @@ tenkeitech.wireless.security_rejected=Binding refused by AE2 network security.
 tenkeitech.wireless.bind_failed=The wireless AE connection could not be created; the previous binding was retained.
 tenkeitech.wireless.bind_success=Wireless ME network bound.
 item.tenkeitech.wireless_network_copy_tool.name=ME Network Copy Tool
+tenkeitech.nei.not_consumed=Not consumed
 tenkeitech.wireless.copy_tool.usage=Left-click a hatch to copy its wireless network; right-click to paste. Craft the tool alone to clear its saved network.
 tenkeitech.wireless.copy_tool.stored=Saved network: %s (name when copied)
 tenkeitech.wireless.copy_tool.copied=Copied wireless network: %s.

@@ -14,9 +14,11 @@ import appeng.api.exceptions.FailedConnection;
 import appeng.api.exceptions.SecurityConnectionException;
 import appeng.api.networking.IGrid;
 import appeng.api.networking.IGridConnection;
+import appeng.api.networking.IGridHost;
 import appeng.api.networking.IGridNode;
 import appeng.api.networking.pathing.ControllerState;
 import appeng.api.networking.pathing.IPathingGrid;
+import appeng.tile.networking.TileController;
 
 /** Narrow wrapper around AE2's public virtual-grid-connection API. */
 public final class WirelessAeConnectionFactory {
@@ -67,12 +69,24 @@ public final class WirelessAeConnectionFactory {
 
     private static boolean hasControllerConflictRisk(IGrid bridgeGrid, IGrid targetGrid) {
         if (bridgeGrid == null || targetGrid == null || bridgeGrid == targetGrid) return false;
-        ControllerState bridgeState = getControllerState(bridgeGrid);
-        ControllerState targetState = getControllerState(targetGrid);
-        if (bridgeState == ControllerState.CONTROLLER_CONFLICT || targetState == ControllerState.CONTROLLER_CONFLICT) {
-            return true;
+        boolean bridgeHasControllers = hasControllers(bridgeGrid);
+        boolean targetHasControllers = hasControllers(targetGrid);
+        if (bridgeHasControllers && targetHasControllers) return true;
+        return (bridgeHasControllers && getControllerState(bridgeGrid) == ControllerState.CONTROLLER_CONFLICT)
+            || (targetHasControllers && getControllerState(targetGrid) == ControllerState.CONTROLLER_CONFLICT);
+    }
+
+    private static boolean hasControllers(IGrid grid) {
+        // Splits update the machine index synchronously, but the pathing cache keeps its old state until the next tick.
+        // Check presence in the index so stale ONLINE/CONFLICT states cannot reject a detached controller-free branch,
+        // and a new grid's initial NO_CONTROLLER state cannot allow two controller networks to merge.
+        for (Class<? extends IGridHost> machineClass : grid.getMachinesClasses()) {
+            if (TileController.class.isAssignableFrom(machineClass) && !grid.getMachines(machineClass)
+                .isEmpty()) {
+                return true;
+            }
         }
-        return bridgeState == ControllerState.CONTROLLER_ONLINE && targetState == ControllerState.CONTROLLER_ONLINE;
+        return false;
     }
 
     private static ControllerState getControllerState(IGrid grid) {

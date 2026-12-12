@@ -16,7 +16,7 @@ import com.tenkeitech.autotemplate.TemplateType;
 import com.tenkeitech.machine.MTEHatchAutoTemplateInputME;
 
 /** A real vanilla shapeless recipe so crafting tables and NEI discover every valid template binding natively. */
-public final class AutoTemplateBindingRecipe extends ShapelessRecipes {
+public final class AutoTemplateBindingRecipe extends ShapelessRecipes implements ReusableCraftingRecipe {
 
     private final TemplateType templateType;
 
@@ -28,6 +28,14 @@ public final class AutoTemplateBindingRecipe extends ShapelessRecipes {
             throw new IllegalArgumentException("Auto-template binding recipe requires a template type");
         }
         this.templateType = templateType;
+    }
+
+    @Override
+    public boolean isReusableIngredient(ItemStack ingredient) {
+        if (ingredient == null) return false;
+        ItemStack displayed = ingredient.copy();
+        displayed.stackSize = 1;
+        return templateType.matchesTemplate(displayed);
     }
 
     @Override

@@ -29,6 +29,13 @@ Copyright: Applied Energistics 2 contributors and 2026 TenkeiTech. License: [LGP
 TenkeiTech paths are relative to `src/main/resources/` or the jar root;
 AE2 source textures are under `assets/appliedenergistics2/textures/items/`.
 
+`assets/tenkeitech/textures/items/wireless_network_copy_tool.png` combines AE2 GTNH
+`rv3-beta-1095-GTNH`'s `ToolMemoryCard.png` with a nearest-neighbor 8x8 overlay of each frame of
+TenkeiTech's `wireless_network_core_front.png`, cropping two source pixels from each edge and anchoring
+the animation in the lower-right corner. The core's 16-frame animation is preserved.
+Copyright: Applied Energistics 2 contributors and 2026 TenkeiTech.
+License: [LGPL-3.0-only](LICENSES/LGPL-3.0-only.txt).
+
 Full license texts are in `LICENSE` and `LICENSES/` and are included in distributed jars.
 
 Four GUI backgrounds in `assets/tenkeitech/textures/guis/` are copied unchanged from the same filenames under
