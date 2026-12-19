@@ -4,13 +4,12 @@
  */
 package com.tenkeitech.mixin.ae2;
 
-import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 import com.tenkeitech.ModItems;
 import com.tenkeitech.patternmode.PatternModeEncodingContext;
@@ -27,17 +26,19 @@ import appeng.helpers.PatternEncodingHelper;
 @Mixin(value = PatternEncodingHelper.class, remap = false)
 public abstract class PatternEncodingModeMixin {
 
-    @Redirect(
+    // Transform the finished local before either the slot write or listeners; other add-ons wrap the write.
+    @ModifyVariable(
         method = "encode",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/inventory/IInventory;setInventorySlotContents(ILnet/minecraft/item/ItemStack;)V",
-            ordinal = 1,
-            remap = true))
-    private static void tenkeitech$writeEncodedPattern(IInventory inventory, int slot, ItemStack pattern,
-        IPatternTerminal terminal, IEnergySource energy, IMEMonitor<IAEItemStack> monitor, BaseActionSource source,
-        String author, World world) {
-        ItemStack previous = inventory.getStackInSlot(slot);
+            target = "Lnet/minecraft/item/ItemStack;setTagCompound(Lnet/minecraft/nbt/NBTTagCompound;)V",
+            shift = At.Shift.AFTER,
+            remap = true),
+        ordinal = 0)
+    private static ItemStack tenkeitech$finishEncodedPattern(ItemStack pattern, IPatternTerminal terminal,
+        IEnergySource energy, IMEMonitor<IAEItemStack> monitor, BaseActionSource source, String author, World world) {
+        ItemStack previous = terminal.getInventoryByName("pattern")
+            .getStackInSlot(1);
         if (previous != null && previous.getItem() == ModItems.RESONATING_PATTERN
             && !terminal.isCraftingRecipe()
             && !(pattern.getItem() instanceof appeng.items.misc.ItemTunnelPattern)) {
@@ -62,20 +63,6 @@ public abstract class PatternEncodingModeMixin {
             }
         }
         if (!world.isRemote) PatternModeEncodingContext.encoded(terminal, pattern);
-        inventory.setInventorySlotContents(slot, pattern);
-    }
-
-    @Redirect(
-        method = "encode",
-        at = @At(
-            value = "INVOKE",
-            target = "Lappeng/api/parts/IPatternTerminal$PatternEncodeListener;onEncoded(Lappeng/api/parts/IPatternTerminal;Lnet/minecraft/item/ItemStack;)V"),
-        require = 1)
-    private static void tenkeitech$notifyStoredPattern(IPatternTerminal.PatternEncodeListener listener,
-        IPatternTerminal terminal, ItemStack pattern) {
-        listener.onEncoded(
-            terminal,
-            terminal.getInventoryByName("pattern")
-                .getStackInSlot(1));
+        return pattern;
     }
 }
