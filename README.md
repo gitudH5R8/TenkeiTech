@@ -297,7 +297,7 @@ AE 内存卡与无线 ME 网络核心无序合成获取，仅消耗内存卡，�
 
 在 AE 样板终端完成编码后，点击上传按钮，直接将样板安装到目标接口。
 
-- 按接口名或配方类别搜索，支持分页与右键置顶。
+- 最多列出 512 个接口名称分组，支持按名称或配方类别搜索、分页与右键置顶。
 - **Ctrl + U** 打开映射设置，把常用配方类别关联到指定接口。
 - 开启自动上传后，点击上传按钮可直接发送到唯一匹配的目标；有多个匹配时手动选择。
 - **Shift + 点击上传按钮**可撤回最近一次上传；若目标发生变化或材料无法退回，撤回不会执行。
@@ -644,7 +644,7 @@ Servers can restrict wand features. Disabled options appear grayed out and show 
 
 Encode a pattern in an AE Pattern Terminal, then click upload to install it directly in a target interface.
 
-- Search by interface or recipe category, browse pages, and right-click to pin a target.
+- List up to 512 interface name groups, search by name or recipe category, browse pages, and right-click to pin a target.
 - **Ctrl + U** opens mappings to link recipe categories to interfaces.
 - With automatic upload enabled, clicking upload sends the pattern to the unique matching target; choose manually when several match.
 - **Shift-click the upload button** to undo the last upload. Undo is unavailable if the target changed or materials cannot be returned.

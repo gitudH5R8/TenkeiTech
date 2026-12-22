@@ -328,7 +328,7 @@ public final class PatternUploadNetwork {
             matched = buffer.readBoolean();
             complete = buffer.readBoolean();
             searchText = readRoutingText(buffer);
-            int count = ByteBufUtils.readVarInt(buffer, 1);
+            int count = ByteBufUtils.readVarInt(buffer, 2);
             if (count < 0 || count > MAX_TARGET_ENTRIES)
                 throw new IllegalArgumentException("Invalid upload target list size");
             List<TargetEntry> decoded = new ArrayList<>(count);
@@ -356,7 +356,7 @@ public final class PatternUploadNetwork {
             buffer.writeBoolean(matched);
             buffer.writeBoolean(complete);
             ByteBufUtils.writeUTF8String(buffer, searchText);
-            ByteBufUtils.writeVarInt(buffer, entries.size(), 1);
+            ByteBufUtils.writeVarInt(buffer, entries.size(), 2);
             for (TargetEntry entry : entries) {
                 buffer.writeInt(entry.groupIndex);
                 ByteBufUtils.writeUTF8String(buffer, entry.name);
