@@ -117,7 +117,6 @@ public final class QuantumCompat {
         String provider = platform + "NativeCraftingProvider";
         String batch = platform + "ECONativeBatchDispatch";
         String ramp = batch + "$Ramp";
-        String counters = "[L" + root + "platform/ae2/key/KeyCounter;";
         String push = "(L" + MEDIUM + ";L" + CRAFT + "ICraftingPatternDetails;Lappeng/util/inv/MEInventoryCrafting;)Z";
         int direct = contract
             .countCalls(provider, "pushPattern", null, Opcodes.INVOKEINTERFACE, MEDIUM, "pushPattern", PUSH);
@@ -127,10 +126,13 @@ public final class QuantumCompat {
             throw new IllegalStateException("changed call site: " + provider + ".pushPattern");
         contract.staticMethod(batch, "push", push);
         contract.callSite(batch, "push", push, Opcodes.INVOKEINTERFACE, MEDIUM, "pushPattern", PUSH);
+        if (!contract.hasMethod(ramp, "begin", "(JZ)J", true))
+            return new String[] { "eco.ECONativeBatchDispatchMixin" };
+
+        String counters = "[L" + root + "platform/ae2/key/KeyCounter;";
         contract.staticMethod(batch, "copyLimit", "(" + counters + ")J");
         contract.longConstants(batch, "copyLimit", "(" + counters + ")J", 16_384L, 1);
         contract.method(provider, "nativeMedium", "()L" + MEDIUM + ";", true);
-        contract.method(ramp, "begin", "(JZ)J", true);
         contract.instanceField(ramp, "limited", "Z");
         contract.instanceField(ramp, "nextGrowTick", "J");
         contract.method(ramp, "offer", "(J)J", true);
@@ -175,8 +177,9 @@ public final class QuantumCompat {
                 + AE
                 + "me/cache/CraftingGridCache;Lnet/minecraft/world/World;)J",
             false);
-        return new String[] { "eco.ECONativeBatchDispatchMixin", "eco.ECONativeBatchRampMixin",
-            "eco.ECONativeBatchProviderMixin", "eco.ECOProcessingBatchMixin", "eco.ECOVanillaBatchMixin" };
+        return new String[] { "eco.ECONativeBatchDispatchMixin", "eco.ECONativeBatchLimitMixin",
+            "eco.ECONativeBatchRampMixin", "eco.ECONativeBatchProviderMixin", "eco.ECOProcessingBatchMixin",
+            "eco.ECOVanillaBatchMixin" };
     }
 
     public static boolean supportsGTNL() {
@@ -224,10 +227,15 @@ public final class QuantumCompat {
         }
 
         void method(String owner, String name, String descriptor, boolean publicAccess) {
+            if (!hasMethod(owner, name, descriptor, publicAccess))
+                throw new IllegalStateException("missing method: " + owner + "." + name + descriptor);
+        }
+
+        boolean hasMethod(String owner, String name, String descriptor, boolean publicAccess) {
             for (MethodNode method : node(owner).methods) if (name.equals(method.name) && descriptor.equals(method.desc)
                 && (method.access & Opcodes.ACC_STATIC) == 0
-                && (!publicAccess || (method.access & Opcodes.ACC_PUBLIC) != 0)) return;
-            throw new IllegalStateException("missing method: " + owner + "." + name + descriptor);
+                && (!publicAccess || (method.access & Opcodes.ACC_PUBLIC) != 0)) return true;
+            return false;
         }
 
         void staticMethod(String owner, String name, String descriptor) {
