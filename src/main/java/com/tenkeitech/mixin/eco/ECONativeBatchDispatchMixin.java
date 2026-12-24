@@ -9,12 +9,9 @@ import net.minecraft.inventory.InventoryCrafting;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.tenkeitech.integration.quantum.QuantumBatchDispatch;
 import com.tenkeitech.integration.quantum.QuantumDispatch;
 
 import appeng.api.networking.crafting.ICraftingMedium;
@@ -33,10 +30,5 @@ public abstract class ECONativeBatchDispatchMixin {
     private static boolean tenkeitech$pushCatalysts(ICraftingMedium medium, ICraftingPatternDetails pattern,
         InventoryCrafting table, Operation<Boolean> original) {
         return QuantumDispatch.push(medium, pattern, table, original);
-    }
-
-    @ModifyConstant(method = "copyLimit", constant = @Constant(longValue = 16_384L), require = 1, allow = 1)
-    private static long tenkeitech$directCopyLimit(long original) {
-        return QuantumBatchDispatch.copyLimit(original);
     }
 }
