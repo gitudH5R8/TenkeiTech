@@ -4,6 +4,8 @@
  */
 package com.tenkeitech.machine;
 
+import java.util.function.Predicate;
+
 import javax.annotation.Nullable;
 
 import net.minecraft.item.ItemStack;
@@ -11,6 +13,8 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fluids.FluidStack;
+
+import com.tenkeitech.item.ItemPatternCatalystMarker;
 
 import gregtech.GTLoggers;
 import gregtech.api.util.GTUtility;
@@ -21,6 +25,7 @@ public final class PatternAugmentData {
     public static final int CATALYST_SLOT_COUNT = 9;
 
     private static final String NBT_ITEM_CATALYSTS = "itemCatalysts";
+    private static final String NBT_AUTOMATIC = "automatic";
     private static final String NBT_FLUID_CATALYSTS = "fluidCatalysts";
     private static final String NBT_SLOT = "slot";
     private static final String NBT_TANK = "tank";
@@ -29,6 +34,7 @@ public final class PatternAugmentData {
 
     private final ItemStack[] itemCatalysts = new ItemStack[CATALYST_SLOT_COUNT];
     private final FluidStack[] fluidCatalysts = new FluidStack[CATALYST_SLOT_COUNT];
+    private int automaticItemMask;
 
     public PatternAugmentData() {}
 
@@ -42,9 +48,10 @@ public final class PatternAugmentData {
 
     public void copyFrom(PatternAugmentData source) {
         for (int i = 0; i < CATALYST_SLOT_COUNT; i++) {
-            setItemCatalyst(i, source.itemCatalysts[i]);
+            itemCatalysts[i] = source.getItemCatalyst(i);
             setFluidCatalyst(i, source.fluidCatalysts[i]);
         }
+        automaticItemMask = source.automaticItemMask;
     }
 
     @Nullable
@@ -56,7 +63,37 @@ public final class PatternAugmentData {
 
     public void setItemCatalyst(int index, @Nullable ItemStack catalyst) {
         checkIndex(index);
-        itemCatalysts[index] = isValid(catalyst) ? catalyst.copy() : null;
+        ItemStack replacement = isValid(catalyst) ? catalyst.copy() : null;
+        if (!ItemPatternCatalystMarker.isSameCatalyst(itemCatalysts[index], replacement))
+            automaticItemMask &= ~(1 << index);
+        itemCatalysts[index] = replacement;
+    }
+
+    void installAutomaticItemCatalyst(int index, ItemStack catalyst) {
+        setItemCatalyst(index, catalyst);
+        if (itemCatalysts[index] != null) automaticItemMask |= 1 << index;
+    }
+
+    boolean hasAutomaticItemCatalysts() {
+        return automaticItemMask != 0;
+    }
+
+    private boolean isAutomaticItemCatalyst(int index) {
+        return (automaticItemMask & (1 << index)) != 0;
+    }
+
+    boolean returnAutomaticItemCatalysts(Predicate<ItemStack> insert) {
+        boolean changed = false;
+        for (int index = 0; index < CATALYST_SLOT_COUNT; index++) {
+            if (!isAutomaticItemCatalyst(index)) continue;
+            ItemStack borrowed = getItemCatalyst(index);
+            borrowed.stackSize = 1;
+            if (!insert.test(borrowed)) continue;
+            automaticItemMask &= ~(1 << index);
+            if (--itemCatalysts[index].stackSize == 0) itemCatalysts[index] = null;
+            changed = true;
+        }
+        return changed;
     }
 
     @Nullable
@@ -101,6 +138,7 @@ public final class PatternAugmentData {
                 NBTTagCompound entry = new NBTTagCompound();
                 entry.setInteger(NBT_SLOT, i);
                 entry.setTag(NBT_STACK, GTUtility.saveItem(itemCatalyst));
+                if (isAutomaticItemCatalyst(i)) entry.setBoolean(NBT_AUTOMATIC, true);
                 itemList.appendTag(entry);
             }
 
@@ -137,7 +175,8 @@ public final class PatternAugmentData {
                 warnInvalidStack("item", patternSlot, index, entry);
                 continue;
             }
-            data.setItemCatalyst(index, catalyst);
+            if (entry.getBoolean(NBT_AUTOMATIC)) data.installAutomaticItemCatalyst(index, catalyst);
+            else data.setItemCatalyst(index, catalyst);
             occupiedItems[index] = true;
         }
 
