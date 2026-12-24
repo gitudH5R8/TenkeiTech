@@ -63,7 +63,23 @@ public abstract class PatternModeControllerMixin implements PatternModeControlle
         if (!callback.getReturnValueZ()) return;
         com.tenkeitech.takeover.TakeoverExecution.Scope takeover = com.tenkeitech.takeover.TakeoverExecution.scope();
         if (takeover != null && takeover.succeeded != null) return;
+        tenkeitech$notifyPatternBuffers(false);
+    }
+
+    @Inject(
+        method = "runMachine",
+        at = @At(
+            value = "INVOKE",
+            target = "Lgregtech/api/metatileentity/implementations/MTEMultiBlockBase;outputAfterRecipe()V",
+            shift = At.Shift.AFTER))
+    private void tenkeitech$afterOutput(IGregTechTileEntity tile, long timer, CallbackInfo callback) {
+        tenkeitech$notifyPatternBuffers(true);
+    }
+
+    @Unique
+    private void tenkeitech$notifyPatternBuffers(boolean completed) {
         MTEMultiBlockBase controller = (MTEMultiBlockBase) (Object) this;
+        if (controller.mDualInputHatches.isEmpty()) return;
         List<MTESuperCraftingInputME> notified = new ArrayList<>();
         for (IDualInputHatch hatch : controller.mDualInputHatches) {
             MTESuperCraftingInputME host = hatch instanceof MTESuperCraftingInputME direct ? direct
@@ -72,7 +88,8 @@ public abstract class PatternModeControllerMixin implements PatternModeControlle
                     : null;
             if (host != null && SuperPatternModeBuffer.isLoaded(host) && !notified.contains(host)) {
                 notified.add(host);
-                host.onControllerRecipeStarted();
+                if (completed) host.returnAutomaticCatalysts(controller);
+                else host.onControllerRecipeStarted(controller);
             }
         }
     }

@@ -17,8 +17,10 @@ import static gregtech.api.enums.Textures.BlockIcons.OVERLAY_ME_CRAFTING_INPUT_B
 import static gregtech.api.metatileentity.BaseTileEntity.TOOLTIP_DELAY;
 import static gregtech.api.objects.XSTR.XSTR_INSTANCE;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -262,6 +264,8 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
         protected final LongFluidStore fluidInventory;
         protected final PatternAugmentData augmentData;
         private final IDualInputInventoryWithPattern processingInventory;
+        @Nullable
+        private WeakReference<MTEMultiBlockBase> catalystController;
 
         public PatternSlot(ItemStack pattern, P parent) {
             this(pattern, null, parent, new PatternAugmentData(), -1);
@@ -971,6 +975,7 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
             }
             itemInventory.copyFrom(nextItems);
             fluidInventory.copyFrom(nextFluids);
+            catalystController = null;
             return true;
         }
 
@@ -1044,6 +1049,7 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
     @SuppressWarnings("unchecked") // Java doesn't allow to create an array of a generic type.
     private final PatternSlot<MTESuperCraftingInputME>[] internalInventory = new PatternSlot[MAX_PATTERN_COUNT];
     private final PatternAugmentData[] patternAugments = createPatternAugments();
+    private final BitSet automaticCatalystSlots = new BitSet(MAX_PATTERN_COUNT);
 
     // a hash map for faster lookup of pattern slots, not necessarily all valid.
     private final Map<ICraftingPatternDetails, List<PatternSlot<MTESuperCraftingInputME>>> patternDetailsPatternSlotMap = new HashMap<>(
@@ -1193,6 +1199,11 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
         return augments;
     }
 
+    private void copyPatternAugment(int index, PatternAugmentData source) {
+        patternAugments[index].copyFrom(source);
+        automaticCatalystSlots.set(index, source.hasAutomaticItemCatalysts());
+    }
+
     public MTESuperCraftingInputME(int aID, String aName, String aNameRegional, boolean supportFluids) {
         super(aID, aName, aNameRegional, supportFluids ? 10 : 6, MAX_INV_COUNT, null);
         disableSort = true;
@@ -1255,6 +1266,7 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
             }
             if (aTimer % 20 == 0) {
                 getBaseMetaTileEntity().setActive(isActive());
+                returnAutomaticCatalysts(null);
             }
             if (justHadNewItems) {
                 for (IHatchWatcher watcher : watchers) {
@@ -1623,6 +1635,7 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
             patternAugmentNBT.appendTag(entry);
         }
         if (patternAugmentNBT.tagCount() > 0) aNBT.setTag(NBT_PATTERN_AUGMENTS, patternAugmentNBT);
+        else aNBT.removeTag(NBT_PATTERN_AUGMENTS);
 
         if (!sharedFluidCatalysts.isEmpty()) {
             aNBT.setTag(NBT_SHARED_FLUID_CATALYSTS, sharedFluidCatalysts.writeToNBT());
@@ -1656,6 +1669,7 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
         }
         sharedFluidCatalysts = FluidCatalystData.readFromNBT(aNBT, NBT_SHARED_FLUID_CATALYSTS);
         quantumCatalysts.read(aNBT);
+        automaticCatalystSlots.clear();
         PatternAugmentData emptyAugment = new PatternAugmentData();
         for (PatternAugmentData patternAugment : patternAugments) patternAugment.copyFrom(emptyAugment);
         boolean[] loadedAugments = new boolean[MAX_PATTERN_COUNT];
@@ -1675,8 +1689,9 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
                     .warn("Ignoring duplicate TenkeiTech catalyst NBT entry for slot {}", patternSlot);
                 continue;
             }
-            patternAugments[patternSlot]
-                .copyFrom(PatternAugmentData.readFromNBT(entry.getCompoundTag("augment"), patternSlot));
+            copyPatternAugment(
+                patternSlot,
+                PatternAugmentData.readFromNBT(entry.getCompoundTag("augment"), patternSlot));
             loadedAugments[patternSlot] = true;
         }
         // load internalInventory
@@ -2244,7 +2259,13 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
         return false;
     }
 
-    public void onControllerRecipeStarted() {
+    public void onControllerRecipeStarted(MTEMultiBlockBase controller) {
+        for (int i = automaticCatalystSlots.nextSetBit(0); i >= 0; i = automaticCatalystSlots.nextSetBit(i + 1)) {
+            PatternSlot<MTESuperCraftingInputME> slot = internalInventory[i];
+            if (slot != null && slot.catalystController == null && slot.isEmpty()) {
+                slot.catalystController = new WeakReference<>(controller);
+            }
+        }
         if (!sharedConsumableRefillOnRecipeStart || !needsSharedConsumableRefill()) return;
         refillSharedConsumables();
         resetSharedConsumableRefillTimer();
@@ -2430,7 +2451,7 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
         }
 
         for (int slot = 0; slot < MAX_PATTERN_COUNT; slot++) {
-            patternAugments[slot].copyFrom(state.augments[slot]);
+            copyPatternAugment(slot, state.augments[slot]);
         }
         sharedFluidCatalysts = state.sharedFluidCatalysts.copy();
         mInventory[SLOT_CIRCUIT] = state.sharedCircuit == null ? null : state.sharedCircuit.copy();
@@ -2495,6 +2516,7 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
         patternDetailsPatternSlotMap.clear();
         PatternAugmentData emptyAugment = new PatternAugmentData();
         for (PatternAugmentData patternAugment : patternAugments) patternAugment.copyFrom(emptyAugment);
+        automaticCatalystSlots.clear();
         sharedFluidCatalysts = new FluidCatalystData();
         mInventory[SLOT_CIRCUIT] = null;
         customName = null;
@@ -3003,7 +3025,7 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
             return false;
         }
 
-        patternAugments[index].copyFrom(newData);
+        copyPatternAugment(index, newData);
         if (original != null) {
             PatternSlot<MTESuperCraftingInputME> replacement = original.copyForConfiguration();
             replacePatternSlot(index, original, replacement);
@@ -3075,7 +3097,7 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
         }
 
         for (int index = 0; index < missing.size(); index++) {
-            installed.setItemCatalyst(emptySlots.get(index), missing.get(index));
+            installed.installAutomaticItemCatalyst(emptySlots.get(index), missing.get(index));
         }
         PatternSlot<MTESuperCraftingInputME> replacement = target.copyForConfiguration(installed);
         if (!insertCraftingTableExcluding(replacement, craftingTable, capturedByTableSlot)) {
@@ -3083,8 +3105,30 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
             return AutomaticCatalystInstallResult.FAILED;
         }
         patternAugments[target.getFixedIndex()] = installed;
+        automaticCatalystSlots.set(target.getFixedIndex());
         replacePatternSlot(target.getFixedIndex(), target, replacement);
         return AutomaticCatalystInstallResult.INSTALLED;
+    }
+
+    public void returnAutomaticCatalysts(@Nullable MTEMultiBlockBase completed) {
+        for (int i = automaticCatalystSlots.nextSetBit(0); i >= 0; i = automaticCatalystSlots.nextSetBit(i + 1)) {
+            PatternSlot<MTESuperCraftingInputME> slot = internalInventory[i];
+            if (slot != null && !slot.isEmpty()) continue;
+            if (slot != null && slot.catalystController != null) {
+                MTEMultiBlockBase owner = slot.catalystController.get();
+                if (owner != null && owner != completed
+                    && SuperPatternModeBuffer.isLoaded(owner)
+                    && owner.mMaxProgresstime > 0) continue;
+                slot.catalystController.clear();
+            } else if (slot != null && getAllAssociatedPatternModeControllers().stream()
+                .anyMatch(controller -> controller != completed && controller.mMaxProgresstime > 0)) continue;
+            if (!isActive()) continue;
+            PatternAugmentData data = patternAugments[i];
+            if (!data.returnAutomaticItemCatalysts(item -> refundItemStack(item, item.stackSize) == 0)) continue;
+            automaticCatalystSlots.set(i, data.hasAutomaticItemCatalysts());
+            if (slot != null) replacePatternSlot(i, slot, slot.copyForConfiguration());
+            else markDirty();
+        }
     }
 
     /**
@@ -3235,7 +3279,7 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
         }
         for (int index = sharedConsumableStock.getRecoveryCount() - 1; index >= 0; index--) {
             ItemStack identity = sharedConsumableStock.getRecoveryIdentity(index);
-            long remaining = refundSharedConsumableStack(identity, sharedConsumableStock.getRecoveryAmount(index));
+            long remaining = refundItemStack(identity, sharedConsumableStock.getRecoveryAmount(index));
             if (remaining > 0) complete = false;
             if (shouldDrop && Gregtech.machines.allowCribDropItems) {
                 remaining = dropSharedConsumableItemAmount(identity, remaining);
@@ -3299,7 +3343,7 @@ public class MTESuperCraftingInputME extends MTEHatchInputBus
         return remaining;
     }
 
-    private long refundSharedConsumableStack(ItemStack identity, long amount) {
+    private long refundItemStack(ItemStack identity, long amount) {
         if (identity == null || amount <= 0) return 0;
         try {
             IAEItemStack request = AEApi.instance()
